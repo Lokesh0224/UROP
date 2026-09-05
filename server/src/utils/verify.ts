@@ -90,23 +90,28 @@ async function runVerification() {
     console.log(`User starting with ${postsLeft} posts left.`);
 
     for (let i = 1; i <= postsLeft; i++) {
+      const issueBody: any = {
+        description: `Test Issue Post #${i} for quota verification`,
+        severity: 'Medium',
+        location: {
+          latitude: 19.076,
+          longitude: 72.8777,
+          country: 'India',
+          state: 'Maharashtra',
+          district: 'Mumbai Suburban',
+          city: 'Mumbai',
+          locality: 'Bandra West',
+        },
+      };
+      // Test optional image uploading: Post #1 has no photoUrl, others have sample photoUrl
+      if (i > 1) {
+        issueBody.photoUrl = 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800';
+      }
+
       const createRes = await fetch(`${BASE_URL}/issues`, {
         method: 'POST',
         headers: authHeaders,
-        body: JSON.stringify({
-          photoUrl: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800',
-          description: `Test Issue Post #${i} for quota verification`,
-          severity: 'Medium',
-          location: {
-            latitude: 19.076,
-            longitude: 72.8777,
-            country: 'India',
-            state: 'Maharashtra',
-            district: 'Mumbai Suburban',
-            city: 'Mumbai',
-            locality: 'Bandra West',
-          },
-        }),
+        body: JSON.stringify(issueBody),
       });
       const createData: any = await createRes.json();
       console.log(`  Posted Issue #${i}. Posts remaining: ${createData.userQuota.postsLeft}`);

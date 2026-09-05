@@ -34,7 +34,7 @@ export const createIssue = async (req: AuthenticatedRequest, res: Response): Pro
 
     const { photoUrl, description, severity, location } = req.body;
 
-    if (!photoUrl || !description || !severity || !location) {
+    if (!description || !severity || !location) {
       res.status(400).json({ message: 'Missing required fields for issue creation' });
       return;
     }
@@ -56,7 +56,7 @@ export const createIssue = async (req: AuthenticatedRequest, res: Response): Pro
 
     const newIssue = await Issue.create({
       userId: user._id,
-      photoUrl,
+      photoUrl: photoUrl || '',
       description,
       severity,
       location: {

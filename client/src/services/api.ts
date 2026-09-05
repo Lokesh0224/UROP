@@ -47,7 +47,7 @@ export const issueAPI = {
     return res.data;
   },
   createIssue: async (data: {
-    photoUrl: string;
+    photoUrl?: string;
     description: string;
     severity: string;
     location: any;

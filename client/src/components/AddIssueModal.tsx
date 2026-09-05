@@ -7,7 +7,7 @@ interface AddIssueModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (data: {
-    photoUrl: string;
+    photoUrl?: string;
     description: string;
     severity: SeverityType;
     location: {
@@ -48,7 +48,7 @@ export const AddIssueModal: React.FC<AddIssueModalProps> = ({
   onSubmit,
 }) => {
   const { user } = useAuth();
-  const [photoUrl, setPhotoUrl] = useState(PRESET_PHOTOS[0].url);
+  const [photoUrl, setPhotoUrl] = useState('');
   const [customPhotoInput, setCustomPhotoInput] = useState('');
   const [description, setDescription] = useState('');
   const [severity, setSeverity] = useState<SeverityType>('Medium');
@@ -144,6 +144,11 @@ export const AddIssueModal: React.FC<AddIssueModalProps> = ({
     }
   };
 
+  const handleClearPhoto = () => {
+    setPhotoUrl('');
+    setCustomPhotoInput('');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isPostQuotaExhausted) {
@@ -157,10 +162,6 @@ export const AddIssueModal: React.FC<AddIssueModalProps> = ({
     }
 
     const finalPhoto = customPhotoInput || photoUrl;
-    if (!finalPhoto) {
-      setErrorMsg('Please select or upload a geotagged photo.');
-      return;
-    }
 
     if (!description.trim()) {
       setErrorMsg('Please enter a description for the issue.');
@@ -172,7 +173,7 @@ export const AddIssueModal: React.FC<AddIssueModalProps> = ({
       setErrorMsg('');
 
       await onSubmit({
-        photoUrl: finalPhoto,
+        photoUrl: finalPhoto ? finalPhoto.trim() : '',
         description: description.trim(),
         severity,
         location: {
@@ -239,9 +240,21 @@ export const AddIssueModal: React.FC<AddIssueModalProps> = ({
 
           {/* 1. Photo Selection & Geotag Preview */}
           <div className="space-y-3">
-            <label className="block text-xs font-bold text-[#2B2B28] uppercase tracking-wider">
-              1. Geotagged Photo Upload
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-bold text-[#2B2B28] uppercase tracking-wider">
+                1. Photo Upload <span className="text-[#6B6B65] font-normal lowercase">(Optional)</span>
+              </label>
+
+              {(photoUrl || customPhotoInput) && (
+                <button
+                  type="button"
+                  onClick={handleClearPhoto}
+                  className="text-xs text-red-600 hover:text-red-800 underline font-medium"
+                >
+                  Remove Photo
+                </button>
+              )}
+            </div>
 
             {/* Photo Preview Container */}
             <div className="relative h-48 rounded-2xl overflow-hidden border-2 border-dashed border-[#C2A68C] bg-[#E6D8C3]/50 flex items-center justify-center">
@@ -253,8 +266,9 @@ export const AddIssueModal: React.FC<AddIssueModalProps> = ({
                 />
               ) : (
                 <div className="text-center p-4">
-                  <Camera className="w-10 h-10 mx-auto text-[#5D866C] mb-2" />
-                  <p className="text-xs text-[#6B6B65]">Select a photo preset or upload a geotagged photo</p>
+                  <Camera className="w-10 h-10 mx-auto text-[#5D866C]/60 mb-2" />
+                  <p className="text-xs font-medium text-[#2B2B28]">No photo attached (Optional)</p>
+                  <p className="text-[11px] text-[#6B6B65] mt-1">Select a photo preset below, upload a file, or submit without an image.</p>
                 </div>
               )}
 
@@ -269,7 +283,7 @@ export const AddIssueModal: React.FC<AddIssueModalProps> = ({
 
             {/* Preset Image Options */}
             <div>
-              <p className="text-xs text-[#6B6B65] font-semibold mb-2">Sample Geotagged Photos:</p>
+              <p className="text-xs text-[#6B6B65] font-semibold mb-2">Sample Geotagged Photos (Optional):</p>
               <div className="grid grid-cols-4 gap-2">
                 {PRESET_PHOTOS.map((preset, idx) => (
                   <button
@@ -304,7 +318,7 @@ export const AddIssueModal: React.FC<AddIssueModalProps> = ({
 
               <input
                 type="text"
-                placeholder="Or paste image URL..."
+                placeholder="Or paste image URL (Optional)..."
                 value={customPhotoInput}
                 onChange={(e) => setCustomPhotoInput(e.target.value)}
                 className="flex-1 bg-[#F5F5F0] border border-[#C2A68C] rounded-xl px-3 py-2 text-xs text-[#2B2B28] focus:outline-none focus:ring-2 focus:ring-[#5D866C]"

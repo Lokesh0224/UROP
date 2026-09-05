@@ -60,7 +60,7 @@ export const Dashboard: React.FC = () => {
   }, [fetchIssues]);
 
   const handleCreateIssue = async (newIssueData: {
-    photoUrl: string;
+    photoUrl?: string;
     description: string;
     severity: SeverityType;
     location: any;

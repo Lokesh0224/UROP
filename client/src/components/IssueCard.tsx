@@ -52,41 +52,56 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
 
   return (
     <article className="bg-[#E6D8C3] rounded-2xl border border-[#C2A68C] overflow-hidden shadow-card hover:shadow-xl transition-all duration-300 flex flex-col">
-      {/* Geotagged Photo Container */}
-      <div className="relative h-64 sm:h-72 w-full overflow-hidden bg-black/5 group">
-        <img
-          src={issue.photoUrl}
-          alt={issue.description}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          onError={(e) => {
-            // Fallback image if network fails
-            (e.target as HTMLImageElement).src =
-              'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800';
-          }}
-        />
+      {/* Geotagged Photo Container or Header Bar */}
+      {issue.photoUrl ? (
+        <div className="relative h-64 sm:h-72 w-full overflow-hidden bg-black/5 group">
+          <img
+            src={issue.photoUrl}
+            alt={issue.description}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
 
-        {/* Severity Badge */}
-        <div className="absolute top-3 left-3 z-10">
+          {/* Severity Badge */}
+          <div className="absolute top-3 left-3 z-10">
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-md ${getSeverityBadgeClass(
+                issue.severity
+              )}`}
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              {issue.severity} Severity
+            </span>
+          </div>
+
+          {/* Geotag Coordinates Badge Overlay */}
+          <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between">
+            <div className="bg-[#2B2B28]/80 backdrop-blur-md text-white px-3 py-1.5 rounded-lg text-xs font-mono flex items-center space-x-1.5 shadow-md border border-white/20 max-w-full truncate">
+              <Navigation className="w-3.5 h-3.5 text-[#5D866C] shrink-0" />
+              <span className="truncate">
+                GPS: {latitude.toFixed(4)}°, {longitude.toFixed(4)}° ({locality}, {city})
+              </span>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-[#D8C7B0] p-4 border-b border-[#C2A68C] flex flex-wrap items-center justify-between gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-md ${getSeverityBadgeClass(
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm ${getSeverityBadgeClass(
               issue.severity
             )}`}
           >
             <AlertTriangle className="w-3.5 h-3.5" />
             {issue.severity} Severity
           </span>
-        </div>
 
-        {/* Geotag Coordinates Badge Overlay */}
-        <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between">
-          <div className="bg-[#2B2B28]/80 backdrop-blur-md text-white px-3 py-1.5 rounded-lg text-xs font-mono flex items-center space-x-1.5 shadow-md border border-white/20 max-w-full truncate">
+          <div className="bg-[#2B2B28] text-white px-3 py-1 rounded-lg text-xs font-mono flex items-center space-x-1.5 shadow-sm max-w-full truncate">
             <Navigation className="w-3.5 h-3.5 text-[#5D866C] shrink-0" />
             <span className="truncate">
-              GPS: {latitude.toFixed(4)}°, {longitude.toFixed(4)}° ({locality}, {city})
+              GPS: {latitude.toFixed(4)}°, {longitude.toFixed(4)}° ({locality})
             </span>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Card Content Body */}
       <div className="p-5 flex-1 flex flex-col justify-between space-y-4">

@@ -33,7 +33,7 @@ export interface IssueUserSnippet {
 export interface Issue {
   _id: string;
   userId: IssueUserSnippet;
-  photoUrl: string;
+  photoUrl?: string;
   description: string;
   severity: SeverityType;
   location: LocationData;

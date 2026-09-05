@@ -15,7 +15,7 @@ export interface ILocation {
 export interface IIssue extends Document {
   _id: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
-  photoUrl: string;
+  photoUrl?: string;
   description: string;
   severity: SeverityType;
   location: ILocation;
@@ -41,7 +41,7 @@ const LocationSchema = new Schema(
 const IssueSchema: Schema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    photoUrl: { type: String, required: true },
+    photoUrl: { type: String, required: false, default: '' },
     description: { type: String, required: true },
     severity: {
       type: String,
