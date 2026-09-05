@@ -1,0 +1,221 @@
+import { Response } from 'express';
+import { Issue, IIssue } from '../models/Issue.js';
+import { User, IUser } from '../models/User.js';
+import { AuthenticatedRequest, checkAnnualQuotaReset } from '../middleware/auth.js';
+
+export const createIssue = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ message: 'Authentication required' });
+      return;
+    }
+
+    let foundUser = await User.findById(req.user._id);
+    if (!foundUser) {
+      res.status(404).json({ message: 'User not found' });
+      return;
+    }
+
+    const user = await checkAnnualQuotaReset(foundUser);
+    if (!user) {
+      res.status(404).json({ message: 'User not found' });
+      return;
+    }
+
+    // Backend Validation Guard: Annual post limit = 10
+    if (user.postsCountYear >= 10) {
+      res.status(403).json({
+        message: 'Quota Exceeded: You have reached your maximum limit of 10 issue posts for this calendar year.',
+        quotaType: 'POSTS',
+        postsLeft: 0,
+      });
+      return;
+    }
+
+    const { photoUrl, description, severity, location } = req.body;
+
+    if (!photoUrl || !description || !severity || !location) {
+      res.status(400).json({ message: 'Missing required fields for issue creation' });
+      return;
+    }
+
+    const { latitude, longitude, country, state, district, city, locality } = location;
+
+    if (
+      latitude === undefined ||
+      longitude === undefined ||
+      !country ||
+      !state ||
+      !district ||
+      !city ||
+      !locality
+    ) {
+      res.status(400).json({ message: 'Incomplete geolocation data (country, state, district, city, locality required)' });
+      return;
+    }
+
+    const newIssue = await Issue.create({
+      userId: user._id,
+      photoUrl,
+      description,
+      severity,
+      location: {
+        latitude: Number(latitude),
+        longitude: Number(longitude),
+        country: String(country).trim(),
+        state: String(state).trim(),
+        district: String(district).trim(),
+        city: String(city).trim(),
+        locality: String(locality).trim(),
+      },
+      upvotes: 0,
+      upvotedBy: [],
+    });
+
+    // Increment user post quota count
+    user.postsCountYear += 1;
+    await user.save();
+
+    const populatedIssue = await Issue.findById(newIssue._id).populate('userId', 'name email avatar');
+
+    res.status(201).json({
+      message: 'Issue posted successfully',
+      issue: populatedIssue,
+      userQuota: {
+        postsCountYear: user.postsCountYear,
+        upvotesCountYear: user.upvotesCountYear,
+        postsLeft: Math.max(0, 10 - user.postsCountYear),
+        upvotesLeft: Math.max(0, 10 - user.upvotesCountYear),
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: 'Failed to create issue', error: error.message });
+  }
+};
+
+export const getIssues = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const { country, state, district, city, locality, sortBy = 'upvotes' } = req.query;
+
+    const filterQuery: any = {};
+
+    if (country) filterQuery['location.country'] = country;
+    if (state) filterQuery['location.state'] = state;
+    if (district) filterQuery['location.district'] = district;
+    if (city) filterQuery['location.city'] = city;
+    if (locality) filterQuery['location.locality'] = locality;
+
+    let sortOption: any = { upvotes: -1, createdAt: -1 };
+    if (sortBy === 'newest') {
+      sortOption = { createdAt: -1 };
+    }
+
+    const issues = await Issue.find(filterQuery)
+      .sort(sortOption)
+      .populate('userId', 'name email avatar');
+
+    res.status(200).json(issues);
+  } catch (error: any) {
+    res.status(500).json({ message: 'Failed to fetch issues', error: error.message });
+  }
+};
+
+export const upvoteIssue = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ message: 'Authentication required' });
+      return;
+    }
+
+    const { id } = req.params;
+
+    let foundUser = await User.findById(req.user._id);
+    if (!foundUser) {
+      res.status(404).json({ message: 'User not found' });
+      return;
+    }
+
+    const user = await checkAnnualQuotaReset(foundUser);
+    if (!user) {
+      res.status(404).json({ message: 'User not found' });
+      return;
+    }
+
+    // Backend Validation Guard: Upvote limit check (< 10 per year)
+    if (user.upvotesCountYear >= 10) {
+      res.status(403).json({
+        message: 'Quota Exceeded: You have reached your maximum limit of 10 upvotes for this calendar year.',
+        quotaType: 'UPVOTES',
+        upvotesLeft: 0,
+      });
+      return;
+    }
+
+    const issue = await Issue.findById(id);
+    if (!issue) {
+      res.status(404).json({ message: 'Issue not found' });
+      return;
+    }
+
+    // Backend Validation Guard: Ensure a user cannot upvote the same issue twice
+    const userIdObj = user._id;
+    const hasAlreadyUpvoted = issue.upvotedBy.some(
+      (upvoterId) => upvoterId.toString() === userIdObj.toString()
+    );
+
+    if (hasAlreadyUpvoted) {
+      res.status(400).json({ message: 'You have already upvoted this issue' });
+      return;
+    }
+
+    // Update issue count & upvotedBy array
+    issue.upvotes += 1;
+    issue.upvotedBy.push(userIdObj);
+    await issue.save();
+
+    // Decrement user available upvote balance
+    user.upvotesCountYear += 1;
+    await user.save();
+
+    const updatedIssue = await Issue.findById(id).populate('userId', 'name email avatar');
+
+    res.status(200).json({
+      message: 'Upvoted successfully',
+      issue: updatedIssue,
+      userQuota: {
+        postsCountYear: user.postsCountYear,
+        upvotesCountYear: user.upvotesCountYear,
+        postsLeft: Math.max(0, 10 - user.postsCountYear),
+        upvotesLeft: Math.max(0, 10 - user.upvotesCountYear),
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: 'Failed to upvote issue', error: error.message });
+  }
+};
+
+export const getLocationTree = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const issues = await Issue.find({}, 'location');
+
+    const tree: Record<string, Record<string, Record<string, Record<string, string[]>>>> = {};
+
+    issues.forEach((issue) => {
+      const { country, state, district, city, locality } = issue.location;
+      if (!country) return;
+
+      if (!tree[country]) tree[country] = {};
+      if (!tree[country][state]) tree[country][state] = {};
+      if (!tree[country][state][district]) tree[country][state][district] = {};
+      if (!tree[country][state][district][city]) tree[country][state][district][city] = [];
+
+      if (!tree[country][state][district][city].includes(locality)) {
+        tree[country][state][district][city].push(locality);
+      }
+    });
+
+    res.status(200).json(tree);
+  } catch (error: any) {
+    res.status(500).json({ message: 'Failed to fetch location hierarchy', error: error.message });
+  }
+};

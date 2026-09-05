@@ -1,0 +1,73 @@
+import axios from 'axios';
+import { Issue, LocationFilters, UserProfile, UserQuotaUpdate } from '../types';
+
+const API_BASE = '/api';
+
+const api = axios.create({
+  baseURL: API_BASE,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Attach JWT bearer token from localStorage
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('civic_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+export const authAPI = {
+  loginWithGoogle: async (credential?: string, demoUser?: any) => {
+    const res = await api.post<{ token: string; user: UserProfile }>('/auth/google', {
+      credential,
+      demoUser,
+    });
+    return res.data;
+  },
+  getMe: async () => {
+    const res = await api.get<{ user: UserProfile }>('/auth/me');
+    return res.data;
+  },
+};
+
+export const issueAPI = {
+  getIssues: async (filters: Partial<LocationFilters>, sortBy: 'upvotes' | 'newest') => {
+    const params = new URLSearchParams();
+    if (filters.country) params.append('country', filters.country);
+    if (filters.state) params.append('state', filters.state);
+    if (filters.district) params.append('district', filters.district);
+    if (filters.city) params.append('city', filters.city);
+    if (filters.locality) params.append('locality', filters.locality);
+    params.append('sortBy', sortBy);
+
+    const res = await api.get<Issue[]>(`/issues?${params.toString()}`);
+    return res.data;
+  },
+  createIssue: async (data: {
+    photoUrl: string;
+    description: string;
+    severity: string;
+    location: any;
+  }) => {
+    const res = await api.post<{ message: string; issue: Issue; userQuota: UserQuotaUpdate }>(
+      '/issues',
+      data
+    );
+    return res.data;
+  },
+  upvoteIssue: async (issueId: string) => {
+    const res = await api.post<{ message: string; issue: Issue; userQuota: UserQuotaUpdate }>(
+      `/issues/${issueId}/upvote`
+    );
+    return res.data;
+  },
+  getLocationTree: async () => {
+    const res = await api.get<Record<string, Record<string, Record<string, Record<string, string[]>>>>>(
+      '/issues/locations'
+    );
+    return res.data;
+  },
+};

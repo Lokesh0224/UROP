@@ -1,0 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-base: #F5F5F0;
+  --bg-card: #E6D8C3;
+  --border-accent: #C2A68C;
+  --primary: #5D866C;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-base);
+  color: #2B2B28;
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F5F5F0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C2A68C;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #5D866C;
+}
+
+/* Glassmorphism & Card styling helpers */
+.glass-panel {
+  background: rgba(230, 216, 195, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(194, 166, 140, 0.4);
+}
+
+.btn-primary {
+  background-color: #5D866C;
+  color: #ffffff;
+  transition: all 0.2s ease-in-out;
+}
+
+.btn-primary:hover {
+  background-color: #4A6E57;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(93, 134, 108, 0.25);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
