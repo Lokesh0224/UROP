@@ -1,4 +1,4 @@
-export type SeverityType = 'Low' | 'Medium' | 'High';
+export type SeverityType = 'Low' | 'Medium' | 'High' | 'Critical';
 
 export interface LocationData {
   latitude: number;
@@ -12,6 +12,7 @@ export interface LocationData {
 
 export interface UserProfile {
   id: string;
+  _id: string;
   googleId: string;
   name: string;
   email: string;
@@ -21,6 +22,7 @@ export interface UserProfile {
   lastResetYear: number;
   postsLeft: number;
   upvotesLeft: number;
+  createdAt?: string;
 }
 
 export interface IssueUserSnippet {

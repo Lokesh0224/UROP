@@ -48,16 +48,20 @@ export const authAPI = {
 };
 
 export const issueAPI = {
-  getIssues: async (filters: Partial<LocationFilters>, sortBy: 'upvotes' | 'newest') => {
+  getIssues: async (filters?: Partial<LocationFilters>, sortBy: 'upvotes' | 'newest' = 'upvotes') => {
     const params = new URLSearchParams();
-    if (filters.country) params.append('country', filters.country);
-    if (filters.state) params.append('state', filters.state);
-    if (filters.district) params.append('district', filters.district);
-    if (filters.city) params.append('city', filters.city);
-    if (filters.locality) params.append('locality', filters.locality);
+    if (filters?.country) params.append('country', filters.country);
+    if (filters?.state) params.append('state', filters.state);
+    if (filters?.district) params.append('district', filters.district);
+    if (filters?.city) params.append('city', filters.city);
+    if (filters?.locality) params.append('locality', filters.locality);
     params.append('sortBy', sortBy);
 
     const res = await api.get<Issue[]>(`/issues?${params.toString()}`);
+    return res.data;
+  },
+  getIssueById: async (issueId: string) => {
+    const res = await api.get<Issue>(`/issues/${issueId}`);
     return res.data;
   },
   createIssue: async (data: {
@@ -83,5 +87,25 @@ export const issueAPI = {
       '/issues/locations'
     );
     return res.data;
+  },
+};
+
+export const uploadAPI = {
+  uploadImage: async (file: File): Promise<{ imageUrl: string }> => {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const token = localStorage.getItem('civic_token');
+    const res = await axios.post<{ message: string; imageUrl: string; filename: string }>(
+      `${API_BASE}/upload`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          Authorization: token ? `Bearer ${token}` : '',
+        },
+      }
+    );
+    return { imageUrl: res.data.imageUrl };
   },
 };

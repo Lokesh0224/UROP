@@ -1,10 +1,12 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
 import { connectDB } from './config/db.js';
 import { seedDatabase } from './utils/seed.js';
 import authRoutes from './routes/auth.routes.js';
 import issueRoutes from './routes/issue.routes.js';
+import uploadRoutes from './routes/upload.routes.js';
 
 dotenv.config();
 
@@ -15,6 +17,9 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+// Serve uploaded images statically
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+
 // Health Check
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'OK', message: 'Civic Sense API is running' });
@@ -23,6 +28,7 @@ app.get('/api/health', (req, res) => {
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/issues', issueRoutes);
+app.use('/api/upload', uploadRoutes);
 
 const startServer = async () => {
   try {
