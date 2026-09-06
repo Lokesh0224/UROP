@@ -1,0 +1,872 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  X,
+  Camera,
+  Upload,
+  ChevronRight,
+  ChevronLeft,
+  Loader2,
+  AlertTriangle,
+  CheckCircle2,
+  RotateCcw,
+  Image as ImageIcon,
+} from 'lucide-react';
+import { SeverityType, LocationData, Issue } from '../types';
+import { LocationPicker } from './map/LocationPicker';
+import { getResponsibleAuthority, findPotentialDuplicates } from '../utils/authority';
+import { uploadAPI } from '../services/api';
+import { resolveImageUrl } from '../utils/image';
+
+interface ReportIssueModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (issueData: {
+    photoUrl?: string;
+    description: string;
+    severity: SeverityType;
+    location: LocationData;
+  }) => Promise<void>;
+  existingIssues?: Issue[];
+}
+
+export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
+  isOpen,
+  onClose,
+  onSubmit,
+  existingIssues = [],
+}) => {
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const [description, setDescription] = useState('');
+  const [severity, setSeverity] = useState<SeverityType>('Medium');
+  const [location, setLocation] = useState<LocationData>({
+    latitude: 0,
+    longitude: 0,
+    country: 'India',
+    state: 'Tamil Nadu',
+    district: 'Chennai',
+    city: 'Chennai',
+    locality: '',
+  });
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [isGeocoding, setIsGeocoding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Camera states
+  type CameraStatus = 'idle' | 'starting' | 'ready' | 'capturing' | 'error' | 'denied';
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [cameraStatus, setCameraStatus] = useState<CameraStatus>('idle');
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const stopCamera = (keepStatus = false) => {
+    if (stream) {
+      stream.getTracks().forEach((track) => track.stop());
+      setStream(null);
+    }
+
+    if (videoRef.current) {
+      videoRef.current.pause();
+      videoRef.current.srcObject = null;
+    }
+
+    setIsCameraOpen(false);
+    if (!keepStatus) {
+      setCameraStatus('idle');
+    }
+  };
+
+  // Reset state when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setStep(1);
+      setPhotoUrl('');
+      setPhotoFile(null);
+      setCapturedImage(null);
+      setDescription('');
+      setSeverity('Medium');
+      setError(null);
+      setCameraStatus('idle');
+      setIsCameraOpen(false);
+      stopCamera(true);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!stream || !videoRef.current) return;
+
+    const video = videoRef.current;
+    video.srcObject = stream;
+    video.muted = true;
+    video.playsInline = true;
+    video.autoplay = true;
+
+    const playPromise = video.play();
+    if (playPromise) {
+      playPromise
+        .then(() => setCameraStatus('ready'))
+        .catch((playError) => {
+          console.error('Video play failed:', playError);
+          setError('Camera is starting, but autoplay was blocked by the browser. Please try again.');
+          setCameraStatus('error');
+        });
+    }
+  }, [stream]);
+
+  useEffect(() => {
+    return () => {
+      stopCamera(true);
+    };
+  }, []);
+
+  if (!isOpen) return null;
+
+  const startCamera = async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCameraStatus('error');
+      setError('This browser does not support camera access. Please upload a photo instead.');
+      return;
+    }
+
+    try {
+      setError(null);
+      setCameraStatus('starting');
+      setIsCameraOpen(true);
+
+      const mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+
+      setStream(mediaStream);
+    } catch (err: any) {
+      console.error('Camera error:', err);
+      stopCamera(true);
+      setCameraStatus(err.name === 'NotAllowedError' ? 'denied' : 'error');
+
+      if (err.name === 'NotAllowedError') {
+        setError('Camera access was denied. Please allow camera permission in your browser settings, or upload a photo instead.');
+      } else if (err.name === 'NotFoundError') {
+        setError('No camera was found on this device. Please upload a photo instead.');
+      } else if (err.name === 'NotReadableError') {
+        setError('The camera is in use by another app or is unavailable right now. Please try again or upload a photo instead.');
+      } else if (err.name === 'OverconstrainedError') {
+        setError('This device does not support the requested camera settings. Please try again or upload a photo instead.');
+      } else if (err.name === 'SecurityError') {
+        setError('Camera access is blocked because this page is not in a secure context. Please use localhost/HTTPS or upload a photo instead.');
+      } else {
+        setError('Unable to access the camera. Please try uploading a photo instead.');
+      }
+    }
+  };
+
+  const capturePhoto = async () => {
+    if (!canvasRef.current || !videoRef.current) {
+      setError('Camera not ready. Please wait a moment and try again.');
+      return;
+    }
+
+    const video = videoRef.current;
+    if (video.readyState < 2) {
+      setError('Camera not ready. Please wait a moment and try again.');
+      return;
+    }
+
+    try {
+      setCameraStatus('capturing');
+      const canvas = canvasRef.current;
+
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        throw new Error('Canvas context unavailable.');
+      }
+
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, 'image/jpeg', 0.9);
+      });
+
+      if (!blob) {
+        throw new Error('Unable to create image from the camera frame.');
+      }
+
+      const file = new File([blob], `civic-issue-${Date.now()}.jpg`, {
+        type: 'image/jpeg',
+      });
+
+      setPhotoFile(file);
+      setCapturedImage(canvas.toDataURL('image/jpeg', 0.9));
+      stopCamera();
+    } catch (err: any) {
+      console.error('Capture photo failed:', err);
+      setError(err.message || 'Unable to capture the photo. Please try again.');
+      setCameraStatus('ready');
+    }
+  };
+
+  const retakePhoto = () => {
+    setCapturedImage(null);
+    setPhotoFile(null);
+    setPhotoUrl('');
+    setError(null);
+    setCameraStatus('starting');
+    startCamera();
+  };
+
+  const usePhoto = async () => {
+    if (!photoFile) {
+      setError('Please capture or upload a photo before continuing.');
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      setError(null);
+      const { imageUrl } = await uploadAPI.uploadImage(photoFile);
+      setPhotoUrl(imageUrl);
+      setCapturedImage(null);
+      setPhotoFile(null);
+      setStep(2);
+    } catch (err: any) {
+      setError(err.message || 'Failed to upload photo');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      try {
+        setIsLoading(true);
+        setError(null);
+        const { imageUrl } = await uploadAPI.uploadImage(file);
+        setPhotoUrl(imageUrl);
+        setPhotoFile(file);
+      } catch (err: any) {
+        setError(err.message || 'Failed to upload photo');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+  };
+
+  const removePhoto = () => {
+    setPhotoUrl('');
+    setPhotoFile(null);
+    setCapturedImage(null);
+  };
+
+  // Reverse geocoding when map location changes
+  const handleLocationChange = async (lat: number, lng: number) => {
+    setIsGeocoding(true);
+    setLocation((prev) => ({ ...prev, latitude: lat, longitude: lng }));
+
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
+      );
+      const data = await response.json();
+
+      if (data && data.address) {
+        const addr = data.address;
+        const newLocality =
+          addr.suburb ||
+          addr.neighbourhood ||
+          addr.residential ||
+          addr.road ||
+          addr.quarter ||
+          '';
+
+        const newCity =
+          addr.city || addr.town || addr.municipality || addr.village || 'Chennai';
+        const newDistrict =
+          addr.state_district || addr.county || addr.district || newCity;
+        const newState = addr.state || 'Tamil Nadu';
+        const newCountry = addr.country || 'India';
+
+        setLocation({
+          latitude: lat,
+          longitude: lng,
+          country: newCountry,
+          state: newState,
+          district: newDistrict,
+          city: newCity,
+          locality: newLocality,
+        });
+      }
+    } catch (err) {
+      console.error('Reverse geocoding failed:', err);
+    } finally {
+      setIsGeocoding(false);
+    }
+  };
+
+  const handleNext = () => {
+    setError(null);
+    if (step === 1) {
+      setStep(2);
+    } else if (step === 2) {
+      if (!location.latitude || !location.longitude) {
+        setError('Please select a valid location on the map');
+        return;
+      }
+      if (!location.locality.trim()) {
+        setError('Please enter locality / area name');
+        return;
+      }
+      setStep(3);
+    } else if (step === 3) {
+      if (!description.trim()) {
+        setError('Please provide a detailed issue description');
+        return;
+      }
+      setStep(4);
+    }
+  };
+
+  const handleBack = () => {
+    setError(null);
+    stopCamera();
+    setCapturedImage(null);
+    if (step > 1) {
+      setStep((prev) => (prev - 1) as 1 | 2 | 3 | 4);
+    }
+  };
+
+  const handleSubmit = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      await onSubmit({
+        photoUrl: photoUrl.trim() || undefined,
+        description,
+        severity,
+        location,
+      });
+      onClose();
+    } catch (err: any) {
+      setError(err.message || 'Failed to submit issue');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const authority = getResponsibleAuthority(description, location);
+  const duplicates = findPotentialDuplicates(
+    description,
+    location.latitude,
+    location.longitude,
+    existingIssues
+  );
+
+  return (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border border-[#E6D8C3] overflow-hidden">
+        {/* Modal Header */}
+        <div className="px-6 py-4 border-b border-[#E6D8C3] flex items-center justify-between bg-[#F5F5F0]">
+          <div>
+            <h2 className="text-lg font-bold text-[#2D2D2D]">Report Civic Issue</h2>
+            <p className="text-xs text-[#6B6B65]">
+              Step {step} of 4:{' '}
+              {step === 1
+                ? 'Add Photo'
+                : step === 2
+                ? 'Select Location'
+                : step === 3
+                ? 'Issue Details'
+                : 'Review & Submit'}
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              stopCamera();
+              onClose();
+            }}
+            className="p-2 hover:bg-white rounded-lg transition-colors text-[#6B6B65]"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Stepper Progress */}
+        <div className="px-6 py-3 bg-white border-b border-[#E6D8C3] flex justify-between">
+          {[1, 2, 3, 4].map((s) => (
+            <div key={s} className="flex items-center space-x-2 flex-1">
+              <div
+                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                  s === step
+                    ? 'bg-[#5D866C] text-white'
+                    : s < step
+                    ? 'bg-[#E6D8C3] text-[#5D866C]'
+                    : 'bg-[#F5F5F0] text-[#9B9B95]'
+                }`}
+              >
+                {s < step ? <CheckCircle2 className="w-4 h-4" /> : s}
+              </div>
+              {s < 4 && (
+                <div
+                  className={`h-1 flex-1 rounded-full ${
+                    s < step ? 'bg-[#5D866C]' : 'bg-[#F5F5F0]'
+                  }`}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Modal Content */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+          {error && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-600 flex items-center space-x-2">
+              <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* STEP 1: Photo with Real Camera */}
+          {step === 1 && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-[#2D2D2D] mb-1">
+                  Photo Evidence
+                </label>
+                <p className="text-xs text-[#6B6B65] mb-3">
+                  Take a photo showing the problem to help authorities understand the severity.
+                </p>
+
+                {/* Camera View */}
+                {isCameraOpen && !capturedImage && (
+                  <div className="space-y-3">
+                    <div className="relative bg-black rounded-lg overflow-hidden aspect-video">
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        className="w-full h-full object-cover"
+                        style={{ minHeight: '300px' }}
+                      />
+                      <canvas ref={canvasRef} className="hidden" />
+
+                      {cameraStatus === 'starting' && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                          <div className="text-center text-white">
+                            <Loader2 className="w-8 h-8 animate-spin mx-auto mb-2" />
+                            <p className="text-sm">Starting camera...</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      onClick={capturePhoto}
+                      disabled={cameraStatus !== 'ready'}
+                      className="w-full py-3 bg-[#5D866C] text-white rounded-lg font-semibold hover:bg-[#4E725B] transition-colors flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Camera className="w-5 h-5" />
+                      <span>{cameraStatus === 'ready' ? 'Capture Photo' : 'Starting camera...'}</span>
+                    </button>
+                    <button
+                      onClick={() => stopCamera()}
+                      className="w-full py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+
+                {/* Captured Image Preview */}
+                {capturedImage && (
+                  <div className="space-y-3">
+                    <div className="rounded-lg overflow-hidden border border-[#E6D8C3] bg-black">
+                      <img
+                        src={capturedImage}
+                        alt="Captured"
+                        className="w-full h-auto object-contain"
+                        style={{ minHeight: '300px', maxHeight: '400px' }}
+                      />
+                    </div>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={retakePhoto}
+                        className="flex-1 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors flex items-center justify-center space-x-2"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        <span>Retake</span>
+                      </button>
+                      <button
+                        onClick={usePhoto}
+                        disabled={isLoading}
+                        className="flex-1 py-2 bg-[#5D866C] text-white rounded-lg font-semibold hover:bg-[#4E725B] transition-colors flex items-center justify-center space-x-2 disabled:opacity-50"
+                      >
+                        {isLoading ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Uploading...</span>
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>Use Photo</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Photo Actions - Show when no camera is open */}
+                {!isCameraOpen && !capturedImage && !photoUrl && (
+                  <div className="space-y-2">
+                    <button
+                      onClick={startCamera}
+                      className="w-full py-3 bg-[#5D866C] text-white rounded-lg font-semibold hover:bg-[#4E725B] transition-colors flex items-center justify-center space-x-2"
+                    >
+                      <Camera className="w-5 h-5" />
+                      <span>📷 Take Photo</span>
+                    </button>
+
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full py-2 bg-white border border-[#E6D8C3] text-[#2D2D2D] rounded-lg font-medium hover:bg-[#F5F5F0] transition-colors flex items-center justify-center space-x-2"
+                    >
+                      <Upload className="w-4 h-4" />
+                      <span>🖼 Upload Photo</span>
+                    </button>
+
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                  </div>
+                )}
+
+                {/* Uploaded Photo Preview */}
+                {photoUrl && (
+                  <div className="space-y-3">
+                    <div className="rounded-lg overflow-hidden border border-[#E6D8C3] bg-gray-100">
+                      <img
+                        src={resolveImageUrl(photoUrl)}
+                        alt="Uploaded evidence"
+                        className="w-full h-auto object-contain"
+                        style={{ minHeight: '200px', maxHeight: '400px' }}
+                        onError={(e) => {
+                          console.error('Image load error:', photoUrl);
+                          setError('Failed to load uploaded image');
+                        }}
+                      />
+                    </div>
+                    <button
+                      onClick={removePhoto}
+                      className="w-full py-2 bg-red-50 text-red-600 rounded-lg text-sm font-medium hover:bg-red-100 transition-colors"
+                    >
+                      Remove Photo
+                    </button>
+                  </div>
+                )}
+
+                {!photoUrl && !isCameraOpen && !capturedImage && (
+                  <div className="mt-4 p-4 bg-[#F5F5F0] rounded-lg text-center">
+                    <ImageIcon className="w-8 h-8 text-[#9B9B95] mx-auto mb-2" />
+                    <p className="text-xs text-[#6B6B65]">
+                      Photo evidence helps authorities prioritize and resolve issues faster.
+                      You can skip this step if needed.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: Location with interactive map */}
+          {step === 2 && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-[#2D2D2D] mb-1">
+                  Pinpoint Location on Map
+                </label>
+                <p className="text-xs text-[#6B6B65] mb-2">
+                  Click on the map or use GPS to set the exact spot where the issue exists.
+                </p>
+
+                <LocationPicker
+                  initialPosition={
+                    location.latitude && location.longitude
+                      ? [location.latitude, location.longitude]
+                      : undefined
+                  }
+                  onLocationSelect={handleLocationChange}
+                  height="260px"
+                />
+              </div>
+
+              {isGeocoding && (
+                <div className="flex items-center space-x-2 text-xs text-[#5D866C]">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Fetching address details...</span>
+                </div>
+              )}
+
+              {/* 5-Level Hierarchy Form */}
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                <div>
+                  <label className="block text-xs font-semibold text-[#2D2D2D] mb-1">
+                    Locality / Street *
+                  </label>
+                  <input
+                    type="text"
+                    value={location.locality}
+                    onChange={(e) =>
+                      setLocation((prev) => ({ ...prev, locality: e.target.value }))
+                    }
+                    placeholder="e.g. Anna Nagar 2nd Ave"
+                    className="w-full h-9 px-3 bg-[#F5F5F0] border border-[#E6D8C3] rounded-lg text-xs focus:outline-none focus:border-[#5D866C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#2D2D2D] mb-1">
+                    City / Town *
+                  </label>
+                  <input
+                    type="text"
+                    value={location.city}
+                    onChange={(e) =>
+                      setLocation((prev) => ({ ...prev, city: e.target.value }))
+                    }
+                    className="w-full h-9 px-3 bg-[#F5F5F0] border border-[#E6D8C3] rounded-lg text-xs focus:outline-none focus:border-[#5D866C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#2D2D2D] mb-1">
+                    District *
+                  </label>
+                  <input
+                    type="text"
+                    value={location.district}
+                    onChange={(e) =>
+                      setLocation((prev) => ({ ...prev, district: e.target.value }))
+                    }
+                    className="w-full h-9 px-3 bg-[#F5F5F0] border border-[#E6D8C3] rounded-lg text-xs focus:outline-none focus:border-[#5D866C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#2D2D2D] mb-1">
+                    State *
+                  </label>
+                  <input
+                    type="text"
+                    value={location.state}
+                    onChange={(e) =>
+                      setLocation((prev) => ({ ...prev, state: e.target.value }))
+                    }
+                    className="w-full h-9 px-3 bg-[#F5F5F0] border border-[#E6D8C3] rounded-lg text-xs focus:outline-none focus:border-[#5D866C]"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: Issue Description & Severity */}
+          {step === 3 && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-[#2D2D2D] mb-1">
+                  Issue Description *
+                </label>
+                <p className="text-xs text-[#6B6B65] mb-2">
+                  Describe what the issue is, how dangerous it is, and any nearby landmarks.
+                </p>
+                <textarea
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="e.g., Large pothole near the bus stop causing traffic congestion and severe danger to two-wheelers during rainy conditions."
+                  className="w-full p-3 bg-[#F5F5F0] border border-[#E6D8C3] rounded-lg text-sm focus:outline-none focus:border-[#5D866C]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-[#2D2D2D] mb-1">
+                  Severity Level *
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['Low', 'Medium', 'High'] as SeverityType[]).map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setSeverity(lvl)}
+                      className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-all ${
+                        severity === lvl
+                          ? lvl === 'High'
+                            ? 'bg-orange-500 text-white border-orange-500 shadow-sm'
+                            : lvl === 'Medium'
+                            ? 'bg-yellow-500 text-white border-yellow-500 shadow-sm'
+                            : 'bg-blue-500 text-white border-blue-500 shadow-sm'
+                          : 'bg-[#F5F5F0] text-[#6B6B65] border-[#E6D8C3] hover:bg-white'
+                      }`}
+                    >
+                      {lvl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Responsible Authority Live Preview */}
+              {description && (
+                <div className="p-3 bg-[#5D866C]/10 border border-[#5D866C]/30 rounded-xl space-y-1">
+                  <div className="flex items-center space-x-2 text-[#5D866C] font-semibold text-xs">
+                    <span>Auto-routed Authority</span>
+                  </div>
+                  <p className="text-xs font-bold text-[#2D2D2D]">{authority.organization}</p>
+                  <p className="text-xs text-[#6B6B65]">
+                    {authority.department} • Expected SLA: ~{authority.slaHours}h
+                  </p>
+                </div>
+              )}
+
+              {/* Potential Duplicates Warning */}
+              {duplicates.length > 0 && (
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
+                  <div className="flex items-center space-x-1.5 text-amber-800 text-xs font-semibold">
+                    <AlertTriangle className="w-4 h-4 text-amber-600" />
+                    <span>Similar issues nearby ({duplicates.length})</span>
+                  </div>
+                  <div className="space-y-1.5 max-h-28 overflow-y-auto">
+                    {duplicates.slice(0, 2).map(({ issue, similarity, distanceFormatted }) => (
+                      <div
+                        key={issue._id}
+                        className="bg-white p-2 rounded border border-amber-100 text-xs flex justify-between items-center"
+                      >
+                        <p className="truncate flex-1 text-gray-700 mr-2">{issue.description}</p>
+                        <span className="text-amber-700 font-medium whitespace-nowrap">
+                          {distanceFormatted} ({similarity}% match)
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* STEP 4: Review and Confirmation */}
+          {step === 4 && (
+            <div className="space-y-4">
+              <h3 className="text-sm font-bold text-[#2D2D2D]">Review Your Issue Details</h3>
+
+              <div className="bg-[#F5F5F0] rounded-xl p-4 space-y-3 border border-[#E6D8C3]">
+                {photoUrl && (
+                  <div className="h-32 rounded-lg overflow-hidden border border-[#E6D8C3]">
+                    <img src={resolveImageUrl(photoUrl)} alt="Issue" className="w-full h-full object-cover" />
+                  </div>
+                )}
+
+                <div>
+                  <span className="text-xs font-semibold text-[#6B6B65]">Description:</span>
+                  <p className="text-sm font-medium text-[#2D2D2D] mt-0.5">{description}</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <span className="font-semibold text-[#6B6B65]">Severity:</span>
+                    <span
+                      className={`ml-2 px-2 py-0.5 rounded font-bold text-white ${
+                        severity === 'High'
+                          ? 'bg-orange-500'
+                          : severity === 'Medium'
+                          ? 'bg-yellow-500'
+                          : 'bg-blue-500'
+                      }`}
+                    >
+                      {severity}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="font-semibold text-[#6B6B65]">Category:</span>
+                    <span className="ml-2 font-medium text-[#2D2D2D]">{authority.category}</span>
+                  </div>
+                </div>
+
+                <div className="text-xs">
+                  <span className="font-semibold text-[#6B6B65]">Location:</span>
+                  <p className="text-[#2D2D2D] mt-0.5">
+                    {[location.locality, location.city, location.district, location.state]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </p>
+                  <p className="text-[#9B9B95] text-[10px] mt-0.5">
+                    Lat: {location.latitude.toFixed(6)}, Lng: {location.longitude.toFixed(6)}
+                  </p>
+                </div>
+
+                <div className="text-xs pt-2 border-t border-[#E6D8C3]">
+                  <span className="font-semibold text-[#6B6B65]">Responsible Authority:</span>
+                  <p className="font-bold text-[#5D866C]">{authority.organization}</p>
+                  <p className="text-[#6B6B65]">{authority.department}</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Modal Footer Controls */}
+        <div className="px-6 py-4 border-t border-[#E6D8C3] bg-[#F5F5F0] flex items-center justify-between">
+          {step > 1 ? (
+            <button
+              type="button"
+              onClick={handleBack}
+              disabled={isLoading}
+              className="px-4 py-2 bg-white border border-[#E6D8C3] rounded-lg text-sm font-semibold text-[#2D2D2D] hover:bg-[#F5F5F0] transition-colors flex items-center space-x-1"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
+          ) : (
+            <div />
+          )}
+
+          {step < 4 ? (
+            <button
+              type="button"
+              onClick={handleNext}
+              className="px-5 py-2 bg-[#5D866C] text-white rounded-lg text-sm font-semibold hover:bg-[#4E725B] transition-colors flex items-center space-x-1"
+            >
+              <span>Next</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isLoading}
+              className="px-6 py-2 bg-[#5D866C] text-white rounded-lg text-sm font-semibold hover:bg-[#4E725B] transition-colors flex items-center space-x-2 disabled:opacity-50"
+            >
+              {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>Submit Issue</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

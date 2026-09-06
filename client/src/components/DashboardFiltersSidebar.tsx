@@ -11,7 +11,7 @@ interface LeftSidebarProps {
   locationTree: Record<string, Record<string, Record<string, Record<string, string[]>>>>;
 }
 
-export const LeftSidebar: React.FC<LeftSidebarProps> = ({
+export const DashboardFiltersSidebar: React.FC<LeftSidebarProps> = ({
   onOpenAddModal,
   filters,
   onFilterChange,

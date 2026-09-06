@@ -1,0 +1,191 @@
+import React, { useState, useEffect } from 'react';
+import { CivicMap } from '../components/map/CivicMap';
+import { Issue, LocationFilters } from '../types';
+import { issueAPI } from '../services/api';
+import {
+  MapPin,
+  TrendingUp,
+  Loader2,
+  Filter,
+  Layers,
+  ChevronRight,
+  ExternalLink,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { getResponsibleAuthority } from '../utils/authority';
+
+export const MapPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [issues, setIssues] = useState<Issue[]>([]);
+  const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [selectedSeverity, setSelectedSeverity] = useState<string>('all');
+  const [mapCenter, setMapCenter] = useState<[number, number]>([13.0827, 80.2707]);
+
+  useEffect(() => {
+    const fetchIssues = async () => {
+      try {
+        setIsLoading(true);
+        const data = await issueAPI.getIssues();
+        setIssues(data);
+        if (data.length > 0 && data[0].location?.latitude) {
+          setMapCenter([data[0].location.latitude, data[0].location.longitude]);
+          setSelectedIssue(data[0]);
+        }
+      } catch (err) {
+        console.error('Failed to load map issues:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchIssues();
+  }, []);
+
+  const filteredIssues = issues.filter((issue) => {
+    if (selectedSeverity === 'all') return true;
+    return issue.severity === selectedSeverity;
+  });
+
+  const handleIssueSelect = (issue: Issue) => {
+    setSelectedIssue(issue);
+    if (issue.location?.latitude && issue.location?.longitude) {
+      setMapCenter([issue.location.latitude, issue.location.longitude]);
+    }
+  };
+
+  return (
+    <div className="h-[calc(100vh-3.5rem)] flex flex-col md:flex-row overflow-hidden">
+      {/* Left Sidebar List */}
+      <div className="w-full md:w-96 bg-white border-r border-[#E6D8C3] flex flex-col h-1/2 md:h-full z-10 shadow-lg">
+        {/* Filters Header */}
+        <div className="p-4 border-b border-[#E6D8C3] space-y-3 bg-[#F5F5F0]">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-[#2D2D2D] flex items-center space-x-2">
+              <Layers className="w-4 h-4 text-[#5D866C]" />
+              <span>Civic Map View</span>
+            </h2>
+            <span className="text-xs font-semibold px-2 py-0.5 bg-[#5D866C] text-white rounded-full">
+              {filteredIssues.length} issues
+            </span>
+          </div>
+
+          {/* Severity Filter Pills */}
+          <div className="flex space-x-1.5 overflow-x-auto pb-1">
+            {['all', 'Critical', 'High', 'Medium', 'Low'].map((sev) => (
+              <button
+                key={sev}
+                onClick={() => setSelectedSeverity(sev)}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                  selectedSeverity === sev
+                    ? 'bg-[#5D866C] text-white'
+                    : 'bg-white text-[#6B6B65] border border-[#E6D8C3] hover:bg-gray-50'
+                }`}
+              >
+                {sev === 'all' ? 'All Severities' : sev}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Issue Cards Scrollable List */}
+        <div className="flex-1 overflow-y-auto p-3 space-y-2">
+          {isLoading ? (
+            <div className="flex justify-center items-center h-48">
+              <Loader2 className="w-6 h-6 text-[#5D866C] animate-spin" />
+            </div>
+          ) : filteredIssues.length === 0 ? (
+            <div className="text-center py-12 text-sm text-[#9B9B95]">
+              No civic issues match your filter.
+            </div>
+          ) : (
+            filteredIssues.map((issue) => {
+              const authority = getResponsibleAuthority(issue.description, issue.location);
+              const isSelected = selectedIssue?._id === issue._id;
+
+              return (
+                <div
+                  key={issue._id}
+                  onClick={() => handleIssueSelect(issue)}
+                  className={`p-3 rounded-xl border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#5D866C]/5 border-[#5D866C] shadow-sm'
+                      : 'bg-white border-[#E6D8C3] hover:border-[#C2A68C]'
+                  }`}
+                >
+                  <div className="flex justify-between items-start mb-1">
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold text-white ${
+                        issue.severity === 'Critical'
+                          ? 'bg-red-500'
+                          : issue.severity === 'High'
+                          ? 'bg-orange-500'
+                          : issue.severity === 'Medium'
+                          ? 'bg-yellow-500'
+                          : 'bg-blue-500'
+                      }`}
+                    >
+                      {issue.severity}
+                    </span>
+
+                    <span className="text-[10px] text-[#9B9B95] font-medium">
+                      {authority.category}
+                    </span>
+                  </div>
+
+                  <p className="text-xs font-semibold text-[#2D2D2D] line-clamp-2 mb-2">
+                    {issue.description}
+                  </p>
+
+                  <div className="flex items-center justify-between text-[11px] text-[#6B6B65]">
+                    <div className="flex items-center space-x-1 truncate max-w-[180px]">
+                      <MapPin className="w-3 h-3 text-[#5D866C] flex-shrink-0" />
+                      <span className="truncate">{issue.location?.locality || issue.location?.city}</span>
+                    </div>
+
+                    <div className="flex items-center space-x-1 text-[#5D866C] font-semibold">
+                      <TrendingUp className="w-3 h-3" />
+                      <span>{issue.upvotes}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Selected Issue Quick View Footer */}
+        {selectedIssue && (
+          <div className="p-3 bg-[#F5F5F0] border-t border-[#E6D8C3] flex items-center justify-between">
+            <div className="truncate mr-2">
+              <p className="text-xs font-bold text-[#2D2D2D] truncate">
+                {selectedIssue.description}
+              </p>
+              <p className="text-[10px] text-[#6B6B65] truncate">
+                {selectedIssue.location.locality}, {selectedIssue.location.city}
+              </p>
+            </div>
+            <button
+              onClick={() => navigate(`/issue/${selectedIssue._id}`)}
+              className="px-3 py-1.5 bg-[#5D866C] text-white rounded-lg text-xs font-semibold hover:bg-[#4E725B] flex items-center space-x-1 flex-shrink-0"
+            >
+              <span>View</span>
+              <ExternalLink className="w-3 h-3" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Main Map View */}
+      <div className="flex-1 h-1/2 md:h-full relative">
+        <CivicMap
+          issues={filteredIssues}
+          center={mapCenter}
+          zoom={13}
+          onMarkerClick={handleIssueSelect}
+          height="100%"
+        />
+      </div>
+    </div>
+  );
+};
