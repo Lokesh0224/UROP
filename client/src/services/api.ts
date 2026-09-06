@@ -20,10 +20,24 @@ api.interceptors.request.use((config) => {
 });
 
 export const authAPI = {
-  loginWithGoogle: async (credential?: string, demoUser?: any) => {
+  register: async (name: string, email: string, password: string) => {
+    const res = await api.post<{ token: string; user: UserProfile }>('/auth/register', {
+      name,
+      email,
+      password,
+    });
+    return res.data;
+  },
+  loginWithEmailPassword: async (email: string, password: string) => {
+    const res = await api.post<{ token: string; user: UserProfile }>('/auth/login', {
+      email,
+      password,
+    });
+    return res.data;
+  },
+  loginWithGoogle: async (credential: string) => {
     const res = await api.post<{ token: string; user: UserProfile }>('/auth/google', {
       credential,
-      demoUser,
     });
     return res.data;
   },

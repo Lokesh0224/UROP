@@ -1,25 +1,140 @@
 import { Response } from 'express';
 import { OAuth2Client } from 'google-auth-library';
+import crypto from 'crypto';
 import { User } from '../models/User.js';
 import { generateToken, AuthenticatedRequest, checkAnnualQuotaReset } from '../middleware/auth.js';
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+const hashPassword = (password: string): string => {
+  return crypto.pbkdf2Sync(password, 'civic_sense_salt_2026', 1000, 64, 'sha512').toString('hex');
+};
+
+export const register = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+      res.status(400).json({ message: 'Name, email, and password are required' });
+      return;
+    }
+
+    if (password.length < 6) {
+      res.status(400).json({ message: 'Password must be at least 6 characters' });
+      return;
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const existingUser = await User.findOne({ email: normalizedEmail });
+
+    if (existingUser) {
+      res.status(400).json({ message: 'An account with this email already exists' });
+      return;
+    }
+
+    const currentYear = new Date().getFullYear();
+    const hashedPassword = hashPassword(password);
+    const defaultAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=5D866C&color=fff`;
+
+    const user = await User.create({
+      name: name.trim(),
+      email: normalizedEmail,
+      password: hashedPassword,
+      avatar: defaultAvatar,
+      postsCountYear: 0,
+      upvotesCountYear: 0,
+      lastResetYear: currentYear,
+    });
+
+    const token = generateToken(user._id.toString());
+
+    res.status(201).json({
+      token,
+      user: {
+        id: user._id,
+        googleId: user.googleId,
+        name: user.name,
+        email: user.email,
+        avatar: user.avatar,
+        postsCountYear: user.postsCountYear,
+        upvotesCountYear: user.upvotesCountYear,
+        lastResetYear: user.lastResetYear,
+        postsLeft: Math.max(0, 10 - user.postsCountYear),
+        upvotesLeft: Math.max(0, 10 - user.upvotesCountYear),
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: 'Server error during registration', error: error.message });
+  }
+};
+
+export const login = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      res.status(400).json({ message: 'Email and password are required' });
+      return;
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    let user = await User.findOne({ email: normalizedEmail });
+
+    if (!user) {
+      res.status(400).json({ message: 'Invalid email or password' });
+      return;
+    }
+
+    if (user.password) {
+      const hashedPassword = hashPassword(password);
+      if (user.password !== hashedPassword) {
+        res.status(400).json({ message: 'Invalid email or password' });
+        return;
+      }
+    } else {
+      res.status(400).json({ message: 'This account uses Google Sign-In. Please sign in with Google.' });
+      return;
+    }
+
+    user = await checkAnnualQuotaReset(user);
+
+    if (!user) {
+      res.status(500).json({ message: 'Failed to retrieve user details' });
+      return;
+    }
+
+    const token = generateToken(user._id.toString());
+
+    res.status(200).json({
+      token,
+      user: {
+        id: user._id,
+        googleId: user.googleId,
+        name: user.name,
+        email: user.email,
+        avatar: user.avatar,
+        postsCountYear: user.postsCountYear,
+        upvotesCountYear: user.upvotesCountYear,
+        lastResetYear: user.lastResetYear,
+        postsLeft: Math.max(0, 10 - user.postsCountYear),
+        upvotesLeft: Math.max(0, 10 - user.upvotesCountYear),
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: 'Server error during login', error: error.message });
+  }
+};
+
 export const googleAuth = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const { credential, demoUser } = req.body;
+    const { credential } = req.body;
 
     let googleId = '';
     let email = '';
     let name = '';
     let avatar = '';
 
-    if (demoUser) {
-      googleId = demoUser.googleId || 'demo_google_1029384756';
-      email = demoUser.email || 'citizen@civicsense.org';
-      name = demoUser.name || 'Alex Morgan';
-      avatar = demoUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150';
-    } else if (credential) {
+    if (credential) {
       try {
         const ticket = await client.verifyIdToken({
           idToken: credential,
@@ -39,11 +154,11 @@ export const googleAuth = async (req: AuthenticatedRequest, res: Response): Prom
         return;
       }
     } else {
-      res.status(400).json({ message: 'No Google credential or demo user provided' });
+      res.status(400).json({ message: 'No Google credential provided' });
       return;
     }
 
-    let user = await User.findOne({ googleId });
+    let user = await User.findOne({ $or: [{ googleId }, { email }] });
     const currentYear = new Date().getFullYear();
 
     if (!user) {
@@ -57,6 +172,12 @@ export const googleAuth = async (req: AuthenticatedRequest, res: Response): Prom
         lastResetYear: currentYear,
       });
     } else {
+      if (!user.googleId) {
+        user.googleId = googleId;
+      }
+      if (avatar && !user.avatar) {
+        user.avatar = avatar;
+      }
       user = await checkAnnualQuotaReset(user);
     }
 

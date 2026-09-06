@@ -8,7 +8,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   loginWithGoogleToken: (credential: string) => Promise<void>;
-  loginDemoUser: (customName?: string, customEmail?: string) => Promise<void>;
+  loginWithEmailPassword: (email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => void;
   updateUserQuota: (quota: UserQuotaUpdate) => void;
   refreshUser: () => Promise<void>;
@@ -57,16 +58,22 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const loginDemoUser = async (customName?: string, customEmail?: string) => {
+  const loginWithEmailPassword = async (email: string, password: string) => {
     setIsLoading(true);
     try {
-      const demoPayload = {
-        googleId: 'demo_google_1029384756',
-        name: customName || 'Alex Morgan',
-        email: customEmail || 'citizen@civicsense.org',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-      };
-      const data = await authAPI.loginWithGoogle(undefined, demoPayload);
+      const data = await authAPI.loginWithEmailPassword(email, password);
+      localStorage.setItem('civic_token', data.token);
+      setToken(data.token);
+      setUser(data.user);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const register = async (name: string, email: string, password: string) => {
+    setIsLoading(true);
+    try {
+      const data = await authAPI.register(name, email, password);
       localStorage.setItem('civic_token', data.token);
       setToken(data.token);
       setUser(data.user);
@@ -101,7 +108,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isAuthenticated: !!user,
         isLoading,
         loginWithGoogleToken,
-        loginDemoUser,
+        loginWithEmailPassword,
+        register,
         logout,
         updateUserQuota,
         refreshUser: fetchCurrentUser,

@@ -1,132 +1,428 @@
 import React, { useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
-import { ShieldAlert, Sparkles, CheckCircle, ArrowRight, UserCheck, Shield } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
+type Mode = 'signin' | 'signup';
+
 export const Login: React.FC = () => {
-  const { loginWithGoogleToken, loginDemoUser, isLoading } = useAuth();
-  const [demoName, setDemoName] = useState('Alex Morgan');
-  const [demoEmail, setDemoEmail] = useState('citizen@civicsense.org');
-  const [showDemoCustomizer, setShowDemoCustomizer] = useState(false);
+  const { loginWithGoogleToken, loginWithEmailPassword, register, isLoading } = useAuth();
+
+  const [mode, setMode] = useState<Mode>('signin');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const handleGoogleSuccess = async (credentialResponse: any) => {
     if (credentialResponse.credential) {
+      setError('');
       await loginWithGoogleToken(credentialResponse.credential);
     }
   };
 
-  return (
-    <div className="min-h-screen bg-[#F5F5F0] flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Decorative background shapes */}
-      <div className="absolute top-10 left-10 w-96 h-96 bg-[#5D866C]/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="absolute bottom-10 right-10 w-96 h-96 bg-[#E6D8C3] rounded-full blur-3xl pointer-events-none"></div>
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
 
-      <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center space-y-4">
-        {/* Brand Icon */}
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#5D866C] text-white shadow-xl mb-2 border-2 border-white/40">
-          <ShieldAlert className="w-10 h-10" />
+    try {
+      if (mode === 'signup') {
+        if (!name.trim()) {
+          setError('Please enter your full name.');
+          return;
+        }
+        if (password.length < 6) {
+          setError('Password must be at least 6 characters.');
+          return;
+        }
+        await register(name.trim(), email.trim(), password);
+      } else {
+        await loginWithEmailPassword(email.trim(), password);
+      }
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        (mode === 'signin' ? 'Invalid email or password.' : 'Registration failed. Please try again.');
+      setError(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const toggleMode = () => {
+    setMode((m) => (m === 'signin' ? 'signup' : 'signin'));
+    setError('');
+    setName('');
+    setEmail('');
+    setPassword('');
+  };
+
+  return (
+    <div style={styles.page}>
+      <div style={styles.card}>
+        {/* Logo + Brand */}
+        <div style={styles.brand}>
+          <div style={styles.logoRing}>
+            <ShieldCheck size={22} color="#5D866C" strokeWidth={2.2} />
+          </div>
+          <h1 style={styles.appName}>Civic Sense</h1>
         </div>
 
-        <h2 className="text-3xl font-extrabold text-[#2B2B28] tracking-tight">
-          Welcome to Civic Sense
+        {/* Heading */}
+        <h2 style={styles.heading}>
+          {mode === 'signin' ? 'Welcome back' : 'Create your account'}
         </h2>
-        <p className="text-sm text-[#6B6B65] max-w-sm mx-auto">
-          Empowering citizens to geotag civic issues, track community severity, and upvote transparently.
+        <p style={styles.subheading}>
+          {mode === 'signin'
+            ? 'Sign in to continue to your account'
+            : 'Join the community and make a difference'}
         </p>
-      </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md relative z-10 px-4">
-        <div className="bg-[#E6D8C3] py-8 px-6 shadow-2xl rounded-3xl border border-[#C2A68C] space-y-6">
-          {/* Feature Highlights */}
-          <div className="bg-[#F5F5F0] p-4 rounded-2xl border border-[#C2A68C] space-y-2 text-xs text-[#2B2B28]">
-            <div className="flex items-center space-x-2 font-bold text-[#5D866C]">
-              <Sparkles className="w-4 h-4" />
-              <span>Annual Community Quota Rules</span>
-            </div>
-            <ul className="space-y-1.5 text-[#6B6B65] pl-1">
-              <li className="flex items-center gap-1.5">
-                <CheckCircle className="w-3.5 h-3.5 text-[#5D866C] shrink-0" />
-                <span>10 Geotagged Issue Posts per user per year</span>
-              </li>
-              <li className="flex items-center gap-1.5">
-                <CheckCircle className="w-3.5 h-3.5 text-[#5D866C] shrink-0" />
-                <span>10 Upvotes per user per year</span>
-              </li>
-              <li className="flex items-center gap-1.5">
-                <CheckCircle className="w-3.5 h-3.5 text-[#5D866C] shrink-0" />
-                <span>Cascading Country $\rightarrow$ Locality location filters</span>
-              </li>
-            </ul>
-          </div>
+        {/* Tab Toggle */}
+        <div style={styles.tabs}>
+          <button
+            id="tab-signin"
+            style={{ ...styles.tab, ...(mode === 'signin' ? styles.tabActive : {}) }}
+            onClick={() => { setMode('signin'); setError(''); }}
+            type="button"
+          >
+            Sign In
+          </button>
+          <button
+            id="tab-signup"
+            style={{ ...styles.tab, ...(mode === 'signup' ? styles.tabActive : {}) }}
+            onClick={() => { setMode('signup'); setError(''); }}
+            type="button"
+          >
+            Sign Up
+          </button>
+        </div>
 
-          {/* Authentication Options */}
-          <div className="space-y-4">
-            {/* Real Google OAuth Button */}
-            <div className="flex justify-center">
-              <GoogleLogin
-                onSuccess={handleGoogleSuccess}
-                onError={() => console.log('Google Sign-In Failed')}
-                useOneTap
-                theme="filled_blue"
-                shape="pill"
-                text="signin_with"
+        {/* Form */}
+        <form onSubmit={handleSubmit} style={styles.form} noValidate>
+          {mode === 'signup' && (
+            <div style={styles.fieldGroup}>
+              <label style={styles.label} htmlFor="field-name">Full Name</label>
+              <input
+                id="field-name"
+                type="text"
+                placeholder="Alex Morgan"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                style={styles.input}
+                autoComplete="name"
+                required
               />
             </div>
+          )}
 
-            <div className="relative flex py-2 items-center">
-              <div className="flex-grow border-t border-[#C2A68C]"></div>
-              <span className="flex-shrink mx-4 text-xs font-semibold text-[#6B6B65]">
-                OR QUICK DEMO LOGIN
-              </span>
-              <div className="flex-grow border-t border-[#C2A68C]"></div>
-            </div>
+          <div style={styles.fieldGroup}>
+            <label style={styles.label} htmlFor="field-email">Email</label>
+            <input
+              id="field-email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              style={styles.input}
+              autoComplete="email"
+              required
+            />
+          </div>
 
-            {/* Instant Demo Login Button */}
-            <button
-              onClick={() => loginDemoUser(demoName, demoEmail)}
-              disabled={isLoading}
-              className="w-full py-3.5 px-4 bg-[#5D866C] hover:bg-[#4A6E57] text-white font-bold rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center space-x-2 border border-[#4A6E57] transform hover:-translate-y-0.5 active:translate-y-0"
-            >
-              <UserCheck className="w-5 h-5" />
-              <span>Continue as Demo Google User</span>
-            </button>
-
-            {/* Demo User Customizer Toggle */}
-            <div className="text-center">
+          <div style={styles.fieldGroup}>
+            <label style={styles.label} htmlFor="field-password">Password</label>
+            <div style={styles.passwordWrapper}>
+              <input
+                id="field-password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder={mode === 'signup' ? 'At least 6 characters' : '••••••••'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                style={{ ...styles.input, paddingRight: '44px' }}
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                required
+              />
               <button
                 type="button"
-                onClick={() => setShowDemoCustomizer(!showDemoCustomizer)}
-                className="text-xs text-[#5D866C] font-semibold underline hover:text-[#4A6E57]"
+                onClick={() => setShowPassword((v) => !v)}
+                style={styles.eyeBtn}
+                tabIndex={-1}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showDemoCustomizer ? 'Hide Demo Customizer' : 'Customize Demo Account Identity'}
+                {showPassword
+                  ? <EyeOff size={16} color="#9CA3AF" />
+                  : <Eye size={16} color="#9CA3AF" />}
               </button>
-
-              {showDemoCustomizer && (
-                <div className="mt-3 p-3 bg-[#F5F5F0] rounded-xl border border-[#C2A68C] space-y-2 text-left">
-                  <div>
-                    <label className="block text-[10px] font-bold text-[#6B6B65]">Demo Display Name</label>
-                    <input
-                      type="text"
-                      value={demoName}
-                      onChange={(e) => setDemoName(e.target.value)}
-                      className="w-full bg-white border border-[#C2A68C] rounded-lg px-2.5 py-1 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-[#6B6B65]">Demo Email</label>
-                    <input
-                      type="text"
-                      value={demoEmail}
-                      onChange={(e) => setDemoEmail(e.target.value)}
-                      className="w-full bg-white border border-[#C2A68C] rounded-lg px-2.5 py-1 text-xs"
-                    />
-                  </div>
-                </div>
-              )}
             </div>
           </div>
+
+          {/* Error */}
+          {error && (
+            <div style={styles.errorBanner}>
+              <AlertCircle size={14} color="#DC2626" style={{ flexShrink: 0 }} />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <button
+            id="btn-submit"
+            type="submit"
+            disabled={submitting || isLoading}
+            style={{
+              ...styles.submitBtn,
+              opacity: submitting || isLoading ? 0.7 : 1,
+              cursor: submitting || isLoading ? 'not-allowed' : 'pointer',
+            }}
+          >
+            {submitting
+              ? 'Please wait…'
+              : mode === 'signin'
+              ? 'Sign In'
+              : 'Create Account'}
+          </button>
+        </form>
+
+        {/* Divider */}
+        <div style={styles.divider}>
+          <div style={styles.dividerLine} />
+          <span style={styles.dividerText}>or continue with</span>
+          <div style={styles.dividerLine} />
         </div>
+
+        {/* Google Sign-In */}
+        <div style={styles.googleWrapper}>
+          <GoogleLogin
+            onSuccess={handleGoogleSuccess}
+            onError={() => setError('Google Sign-In failed. Please try again.')}
+            useOneTap={false}
+            theme="outline"
+            shape="rectangular"
+            size="large"
+            width="320"
+            text={mode === 'signup' ? 'signup_with' : 'signin_with'}
+          />
+        </div>
+
+        {/* Footer toggle */}
+        <p style={styles.footerText}>
+          {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
+          <button
+            id="btn-toggle-mode"
+            type="button"
+            onClick={toggleMode}
+            style={styles.linkBtn}
+          >
+            {mode === 'signin' ? 'Sign Up' : 'Sign In'}
+          </button>
+        </p>
       </div>
     </div>
   );
+};
+
+/* ─── Inline styles – clean white aesthetic ─── */
+const styles: Record<string, React.CSSProperties> = {
+  page: {
+    minHeight: '100vh',
+    backgroundColor: '#F9FAFB',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '24px 16px',
+    fontFamily:
+      "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: '16px',
+    boxShadow: '0 1px 3px rgba(0,0,0,0.06), 0 8px 32px rgba(0,0,0,0.08)',
+    padding: '40px 36px 32px',
+    width: '100%',
+    maxWidth: '400px',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '0px',
+  },
+  brand: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    marginBottom: '20px',
+  },
+  logoRing: {
+    width: '36px',
+    height: '36px',
+    borderRadius: '10px',
+    border: '1.5px solid #D1FAE5',
+    backgroundColor: '#F0FDF4',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  appName: {
+    fontSize: '17px',
+    fontWeight: 700,
+    color: '#111827',
+    margin: 0,
+    letterSpacing: '-0.3px',
+  },
+  heading: {
+    fontSize: '22px',
+    fontWeight: 700,
+    color: '#111827',
+    margin: '0 0 6px',
+    textAlign: 'center',
+    letterSpacing: '-0.4px',
+  },
+  subheading: {
+    fontSize: '13.5px',
+    color: '#6B7280',
+    margin: '0 0 24px',
+    textAlign: 'center',
+  },
+  tabs: {
+    display: 'flex',
+    backgroundColor: '#F3F4F6',
+    borderRadius: '8px',
+    padding: '3px',
+    width: '100%',
+    marginBottom: '24px',
+  },
+  tab: {
+    flex: 1,
+    padding: '7px 0',
+    fontSize: '13.5px',
+    fontWeight: 500,
+    border: 'none',
+    borderRadius: '6px',
+    cursor: 'pointer',
+    background: 'transparent',
+    color: '#6B7280',
+    transition: 'all 0.18s ease',
+    fontFamily: 'inherit',
+  },
+  tabActive: {
+    backgroundColor: '#FFFFFF',
+    color: '#111827',
+    fontWeight: 600,
+    boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+  },
+  form: {
+    width: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+  },
+  fieldGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px',
+  },
+  label: {
+    fontSize: '13px',
+    fontWeight: 500,
+    color: '#374151',
+  },
+  input: {
+    width: '100%',
+    padding: '10px 14px',
+    fontSize: '14px',
+    border: '1.5px solid #E5E7EB',
+    borderRadius: '8px',
+    outline: 'none',
+    color: '#111827',
+    backgroundColor: '#FAFAFA',
+    transition: 'border-color 0.15s ease',
+    boxSizing: 'border-box',
+    fontFamily: 'inherit',
+  },
+  passwordWrapper: {
+    position: 'relative',
+    width: '100%',
+  },
+  eyeBtn: {
+    position: 'absolute',
+    right: '12px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    padding: '0',
+    display: 'flex',
+    alignItems: 'center',
+  },
+  errorBanner: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '7px',
+    backgroundColor: '#FEF2F2',
+    border: '1px solid #FECACA',
+    borderRadius: '7px',
+    padding: '9px 12px',
+    fontSize: '13px',
+    color: '#DC2626',
+    lineHeight: 1.4,
+  },
+  submitBtn: {
+    width: '100%',
+    padding: '11px',
+    fontSize: '14.5px',
+    fontWeight: 600,
+    backgroundColor: '#5D866C',
+    color: '#FFFFFF',
+    border: 'none',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    transition: 'background-color 0.18s ease',
+    fontFamily: 'inherit',
+    marginTop: '4px',
+  },
+  divider: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    width: '100%',
+    margin: '20px 0',
+  },
+  dividerLine: {
+    flex: 1,
+    height: '1px',
+    backgroundColor: '#E5E7EB',
+  },
+  dividerText: {
+    fontSize: '12.5px',
+    color: '#9CA3AF',
+    whiteSpace: 'nowrap',
+    fontWeight: 400,
+  },
+  googleWrapper: {
+    display: 'flex',
+    justifyContent: 'center',
+    width: '100%',
+    marginBottom: '20px',
+  },
+  footerText: {
+    fontSize: '13px',
+    color: '#6B7280',
+    margin: 0,
+    textAlign: 'center',
+  },
+  linkBtn: {
+    background: 'none',
+    border: 'none',
+    color: '#5D866C',
+    fontWeight: 600,
+    fontSize: '13px',
+    cursor: 'pointer',
+    padding: 0,
+    fontFamily: 'inherit',
+    textDecoration: 'underline',
+    textUnderlineOffset: '2px',
+  },
 };
