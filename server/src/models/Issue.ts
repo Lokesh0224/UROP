@@ -3,6 +3,7 @@ import mongoose, { Schema, Document } from 'mongoose';
 export type SeverityType = 'Low' | 'Medium' | 'High';
 
 export interface ILocation {
+  coordinates: [number, number]; // [longitude, latitude]
   latitude: number;
   longitude: number;
   country: string;
@@ -27,6 +28,8 @@ export interface IIssue extends Document {
 
 const LocationSchema = new Schema(
   {
+    type: { type: String, enum: ['Point'], default: 'Point', required: true },
+    coordinates: { type: [Number], required: true }, // [longitude, latitude]
     latitude: { type: Number, required: true },
     longitude: { type: Number, required: true },
     country: { type: String, required: true, index: true },
@@ -55,5 +58,8 @@ const IssueSchema: Schema = new Schema(
   },
   { timestamps: true }
 );
+
+//geospatial radius checking ($near)
+IssueSchema.index({ 'location.coordinates': '2dsphere' });
 
 export const Issue = mongoose.model<IIssue>('Issue', IssueSchema);
