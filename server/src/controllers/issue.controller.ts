@@ -32,10 +32,23 @@ export const createIssue = async (req: AuthenticatedRequest, res: Response): Pro
       return;
     }
 
-    const { photoUrl, description, severity, location } = req.body;
+    const { photoUrl, category, label, description, severity, location } = req.body;
 
-    if (!description || !severity || !location) {
-      res.status(400).json({ message: 'Missing required fields for issue creation' });
+    // Validate required fields (category and label replace the old title)
+    if (!category || !label || !description || !severity || !location) {
+      res.status(400).json({
+        message: 'Missing required fields: category, label, description, severity, and location are all required.',
+      });
+      return;
+    }
+
+    if (typeof category !== 'string' || !category.trim()) {
+      res.status(400).json({ message: 'Field "category" must be a non-empty string.' });
+      return;
+    }
+
+    if (typeof label !== 'string' || !label.trim()) {
+      res.status(400).json({ message: 'Field "label" must be a non-empty string.' });
       return;
     }
 
@@ -57,6 +70,8 @@ export const createIssue = async (req: AuthenticatedRequest, res: Response): Pro
     const newIssue = await Issue.create({
       userId: user._id,
       photoUrl: photoUrl || '',
+      category: String(category).trim(),
+      label: String(label).trim(),
       description,
       severity,
       location: {

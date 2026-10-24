@@ -1,5 +1,49 @@
 export type SeverityType = 'Low' | 'Medium' | 'High' | 'Critical';
 
+// ─── Two-Tier Issue Category System ──────────────────────────────────────────
+
+export const ISSUE_CATEGORIES = {
+  'Infrastructure & Roads': [
+    'Potholes / Damaged roads',
+    'Broken sidewalks / Pavement hazards',
+    'Open manholes / Missing drain covers',
+    'Faded road markings / Missing signs',
+  ],
+  'Sanitation & Waste Management': [
+    'Garbage piles / Overflowing bins',
+    'Illegal dumping / Debris',
+    'Public urination / Lack of toilets',
+    'Dead animal removal',
+  ],
+  'Public Utilities': [
+    'Streetlight malfunction (Out / Flickering)',
+    'Water leakage / Burst pipes',
+    'Sewage overflow / Blocked drains',
+    'Dangling or loose electrical wires',
+  ],
+  'Traffic & Parking': [
+    'Illegal or blocked-driveway parking',
+    'Abandoned vehicles',
+    'Broken traffic signals',
+    'Encroached footpaths / Sidewalk vendors blocking paths',
+  ],
+  'Environment & Public Spaces': [
+    'Fallen trees / Dangerous branches',
+    'Overgrown weeds / Unmaintained parks',
+    'Air or noise pollution (e.g., loud speakers, open burning)',
+    'Stray animal menace',
+  ],
+  'Safety & Vandalism': [
+    'Graffiti / Property defacement',
+    'Broken public park equipment',
+    'Dark/unlit alleyways (safety hazard)',
+  ],
+} as const;
+
+export type IssueCategoryName = keyof typeof ISSUE_CATEGORIES;
+
+// ─── Location ─────────────────────────────────────────────────────────────────
+
 export interface LocationData {
   latitude: number;
   longitude: number;
@@ -36,6 +80,10 @@ export interface Issue {
   _id: string;
   userId: IssueUserSnippet;
   photoUrl?: string;
+  /** Primary category (main tier) */
+  category: string;
+  /** Secondary label (sub-tier) */
+  label: string;
   description: string;
   severity: SeverityType;
   location: LocationData;

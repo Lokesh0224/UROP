@@ -10,18 +10,24 @@ import {
   CheckCircle2,
   RotateCcw,
   Image as ImageIcon,
+  Tag,
+  Layers,
 } from 'lucide-react';
-import { SeverityType, LocationData, Issue } from '../types';
+import { SeverityType, LocationData, Issue, ISSUE_CATEGORIES, IssueCategoryName } from '../types';
 import { LocationPicker } from './map/LocationPicker';
 import { getResponsibleAuthority, findPotentialDuplicates } from '../utils/authority';
 import { uploadAPI } from '../services/api';
 import { resolveImageUrl } from '../utils/image';
+
+const CATEGORY_NAMES = Object.keys(ISSUE_CATEGORIES) as IssueCategoryName[];
 
 interface ReportIssueModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (issueData: {
     photoUrl?: string;
+    category: string;
+    label: string;
     description: string;
     severity: SeverityType;
     location: LocationData;
@@ -38,6 +44,13 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [photoUrl, setPhotoUrl] = useState('');
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
+
+  // Two-tier category state
+  const [selectedCategory, setSelectedCategory] = useState<IssueCategoryName | 'Other' | ''>('');
+  const [customCategory, setCustomCategory] = useState('');
+  const [selectedLabel, setSelectedLabel] = useState('');
+  const [customLabel, setCustomLabel] = useState('');
+
   const [description, setDescription] = useState('');
   const [severity, setSeverity] = useState<SeverityType>('Medium');
   const [location, setLocation] = useState<LocationData>({
@@ -49,6 +62,17 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
     city: 'Chennai',
     locality: '',
   });
+
+  // Derived helpers
+  const effectiveCategory =
+    selectedCategory === 'Other' ? customCategory.trim() : (selectedCategory as string);
+  const effectiveLabel =
+    selectedLabel === 'Other' ? customLabel.trim() : selectedLabel;
+
+  const subLabels: string[] =
+    selectedCategory && selectedCategory !== 'Other'
+      ? [...ISSUE_CATEGORIES[selectedCategory as IssueCategoryName]]
+      : [];
 
   const [isLoading, setIsLoading] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
@@ -88,6 +112,10 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       setPhotoUrl('');
       setPhotoFile(null);
       setCapturedImage(null);
+      setSelectedCategory('');
+      setCustomCategory('');
+      setSelectedLabel('');
+      setCustomLabel('');
       setDescription('');
       setSeverity('Medium');
       setError(null);
@@ -330,8 +358,26 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       }
       setStep(3);
     } else if (step === 3) {
+      // Validate category
+      if (!selectedCategory) {
+        setError('Please select a main category for the issue.');
+        return;
+      }
+      if (selectedCategory === 'Other' && !customCategory.trim()) {
+        setError('Please enter a custom category name.');
+        return;
+      }
+      // Validate label
+      if (!selectedLabel) {
+        setError('Please select a sub-label for the issue.');
+        return;
+      }
+      if (selectedLabel === 'Other' && !customLabel.trim()) {
+        setError('Please enter a custom label name.');
+        return;
+      }
       if (!description.trim()) {
-        setError('Please provide a detailed issue description');
+        setError('Please provide a detailed issue description.');
         return;
       }
       setStep(4);
@@ -353,6 +399,8 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
     try {
       await onSubmit({
         photoUrl: photoUrl.trim() || undefined,
+        category: effectiveCategory,
+        label: effectiveLabel,
         description,
         severity,
         location,
@@ -686,15 +734,95 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
             </div>
           )}
 
-          {/* STEP 3: Issue Description & Severity */}
+          {/* STEP 3: Category + Label + Description & Severity */}
           {step === 3 && (
-            <div className="space-y-4">
+            <div className="space-y-5">
+
+              {/* ── Primary Category Dropdown ─────────────────────────────── */}
               <div>
-                <label className="block text-sm font-semibold text-[#2D2D2D] mb-1">
-                  Issue Description *
+                <label className="flex items-center gap-1.5 text-sm font-semibold text-[#2D2D2D] mb-1">
+                  <Layers className="w-4 h-4 text-[#5D866C]" />
+                  Main Category *
                 </label>
                 <p className="text-xs text-[#6B6B65] mb-2">
-                  Describe what the issue is, how dangerous it is, and any nearby landmarks.
+                  Select the primary type of civic issue you're reporting.
+                </p>
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => {
+                    const val = e.target.value as IssueCategoryName | 'Other' | '';
+                    setSelectedCategory(val);
+                    setSelectedLabel('');
+                    setCustomLabel('');
+                    setCustomCategory('');
+                  }}
+                  className="w-full h-10 px-3 bg-[#F5F5F0] border border-[#E6D8C3] rounded-lg text-sm focus:outline-none focus:border-[#5D866C] text-[#2D2D2D]"
+                >
+                  <option value="">— Select a category —</option>
+                  {CATEGORY_NAMES.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                  <option value="Other">Other (specify below)</option>
+                </select>
+
+                {/* Custom category input */}
+                {selectedCategory === 'Other' && (
+                  <input
+                    type="text"
+                    value={customCategory}
+                    onChange={(e) => setCustomCategory(e.target.value)}
+                    placeholder="Describe the category…"
+                    className="mt-2 w-full h-9 px-3 bg-white border border-[#5D866C]/40 rounded-lg text-sm focus:outline-none focus:border-[#5D866C] placeholder:text-[#9B9B95]"
+                  />
+                )}
+              </div>
+
+              {/* ── Secondary Label Dropdown ──────────────────────────────── */}
+              <div>
+                <label className="flex items-center gap-1.5 text-sm font-semibold text-[#2D2D2D] mb-1">
+                  <Tag className="w-4 h-4 text-[#5D866C]" />
+                  Sub-Label *
+                </label>
+                <p className="text-xs text-[#6B6B65] mb-2">
+                  Pick the specific problem type within the selected category.
+                </p>
+                <select
+                  value={selectedLabel}
+                  disabled={!selectedCategory}
+                  onChange={(e) => {
+                    setSelectedLabel(e.target.value);
+                    setCustomLabel('');
+                  }}
+                  className="w-full h-10 px-3 bg-[#F5F5F0] border border-[#E6D8C3] rounded-lg text-sm focus:outline-none focus:border-[#5D866C] text-[#2D2D2D] disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <option value="">— Select a sub-label —</option>
+                  {subLabels.map((lbl) => (
+                    <option key={lbl} value={lbl}>{lbl}</option>
+                  ))}
+                  {selectedCategory && (
+                    <option value="Other">Other (specify below)</option>
+                  )}
+                </select>
+
+                {/* Custom label input */}
+                {selectedLabel === 'Other' && (
+                  <input
+                    type="text"
+                    value={customLabel}
+                    onChange={(e) => setCustomLabel(e.target.value)}
+                    placeholder="Describe the specific problem…"
+                    className="mt-2 w-full h-9 px-3 bg-white border border-[#5D866C]/40 rounded-lg text-sm focus:outline-none focus:border-[#5D866C] placeholder:text-[#9B9B95]"
+                  />
+                )}
+              </div>
+
+              {/* ── Description ──────────────────────────────────────────── */}
+              <div>
+                <label className="block text-sm font-semibold text-[#2D2D2D] mb-1">
+                  Description *
+                </label>
+                <p className="text-xs text-[#6B6B65] mb-2">
+                  Describe the issue, its severity, and any nearby landmarks.
                 </p>
                 <textarea
                   rows={4}
@@ -705,11 +833,12 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 />
               </div>
 
+              {/* ── Severity ─────────────────────────────────────────────── */}
               <div>
                 <label className="block text-sm font-semibold text-[#2D2D2D] mb-1">
                   Severity Level *
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                {/* <div className="grid grid-cols-3 gap-2">
                   {(['Low', 'Medium', 'High'] as SeverityType[]).map((lvl) => (
                     <button
                       key={lvl}
@@ -728,10 +857,55 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                       {lvl}
                     </button>
                   ))}
+                </div> */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-[#1A1A1A] uppercase tracking-wider">
+                  </label>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                    {(
+                      [
+                        {
+                          lvl: 'Low',
+                          desc: 'Minor maintenance issues',
+                          activeBg: 'bg-blue-500 text-white border-blue-500 shadow-sm',
+                        },
+                        {
+                          lvl: 'Medium',
+                          desc: 'Functional inconveniences or disruptions',
+                          activeBg: 'bg-yellow-500 text-white border-yellow-500 shadow-sm',
+                        },
+                        {
+                          lvl: 'High',
+                          desc: 'Immediate public safety hazards',
+                          activeBg: 'bg-orange-500 text-white border-orange-500 shadow-sm',
+                        },
+                      ] as const
+                    ).map(({ lvl, desc, activeBg }) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        onClick={() => setSeverity(lvl)}
+                        title={desc}
+                        className={`group relative py-3 px-3 rounded-lg text-center font-semibold border transition-all ${
+                          severity === lvl
+                            ? activeBg
+                            : 'bg-[#F5F5F0] text-[#6B6B65] border-[#E6D8C3] hover:bg-white'
+                        }`}
+                      >
+                        <span className="text-xs block">{lvl}</span>
+
+                        {/* Tooltip description on hover */}
+                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-48 p-2 bg-gray-900 text-white text-[10px] rounded shadow-lg text-center z-50 pointer-events-none">
+                          {desc}
+                          <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              {/* Responsible Authority Live Preview */}
+              {/* ── Responsible Authority Live Preview ───────────────────── */}
               {description && (
                 <div className="p-3 bg-[#5D866C]/10 border border-[#5D866C]/30 rounded-xl space-y-1">
                   <div className="flex items-center space-x-2 text-[#5D866C] font-semibold text-xs">
@@ -744,7 +918,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 </div>
               )}
 
-              {/* Potential Duplicates Warning */}
+              {/* ── Potential Duplicates Warning ─────────────────────────── */}
               {duplicates.length > 0 && (
                 <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
                   <div className="flex items-center space-x-1.5 text-amber-800 text-xs font-semibold">
@@ -781,6 +955,24 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                   </div>
                 )}
 
+                {/* Category & Label badges */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-semibold text-[#6B6B65]">Category:</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#5D866C]/10 text-[#5D866C] rounded-full text-xs font-semibold border border-[#5D866C]/20">
+                      <Layers className="w-3 h-3" />
+                      {effectiveCategory || '—'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-semibold text-[#6B6B65]">Label:</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#E6D8C3] text-[#6B6B65] rounded-full text-xs font-semibold border border-[#D4C4A8]">
+                      <Tag className="w-3 h-3" />
+                      {effectiveLabel || '—'}
+                    </span>
+                  </div>
+                </div>
+
                 <div>
                   <span className="text-xs font-semibold text-[#6B6B65]">Description:</span>
                   <p className="text-sm font-medium text-[#2D2D2D] mt-0.5">{description}</p>
@@ -802,7 +994,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                     </span>
                   </div>
                   <div>
-                    <span className="font-semibold text-[#6B6B65]">Category:</span>
+                    <span className="font-semibold text-[#6B6B65]">Authority:</span>
                     <span className="ml-2 font-medium text-[#2D2D2D]">{authority.category}</span>
                   </div>
                 </div>

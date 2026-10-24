@@ -133,7 +133,7 @@ export const IssueDetails: React.FC = () => {
         <div className="p-6 sm:p-8 space-y-6">
           {/* Badges & Meta */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E6D8C3]">
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`px-3 py-1 rounded-full text-xs font-bold text-white ${
                   issue.severity === 'Critical'
@@ -148,9 +148,17 @@ export const IssueDetails: React.FC = () => {
                 {issue.severity} Priority
               </span>
 
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#F5F5F0] text-[#6B6B65] border border-[#E6D8C3]">
-                {authority.category}
-              </span>
+              {issue.category && (
+                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#F5F5F0] text-[#6B6B65] border border-[#E6D8C3]">
+                  {issue.category}
+                </span>
+              )}
+
+              {issue.label && (
+                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#5D866C]/10 text-[#5D866C] border border-[#5D866C]/20">
+                  {issue.label}
+                </span>
+              )}
             </div>
 
             <div className="flex items-center space-x-4 text-xs text-[#6B6B65]">

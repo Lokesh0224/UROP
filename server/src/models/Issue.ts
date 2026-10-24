@@ -17,6 +17,10 @@ export interface IIssue extends Document {
   _id: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
   photoUrl?: string;
+  /** Primary category (main tier) */
+  category: string;
+  /** Secondary label (sub-tier) */
+  label: string;
   description: string;
   severity: SeverityType;
   location: ILocation;
@@ -45,6 +49,10 @@ const IssueSchema: Schema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     photoUrl: { type: String, required: false, default: '' },
+    /** Primary category (main tier, e.g. "Infrastructure & Roads") */
+    category: { type: String, required: true, trim: true, index: true },
+    /** Secondary label (sub-tier, e.g. "Potholes / Damaged roads") */
+    label: { type: String, required: true, trim: true, index: true },
     description: { type: String, required: true },
     severity: {
       type: String,

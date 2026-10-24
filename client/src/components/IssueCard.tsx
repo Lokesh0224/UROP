@@ -72,7 +72,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
           />
 
           {/* Severity & Category Badges */}
-          <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
+          <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 flex-wrap">
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border shadow-md ${getSeverityBadgeClass(
                 issue.severity
@@ -82,9 +82,17 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
               {issue.severity}
             </span>
 
-            <span className="bg-white/90 backdrop-blur-md text-[#2D2D2D] px-2.5 py-1 rounded-full text-xs font-semibold shadow-md border border-white/40">
-              {authority.category}
-            </span>
+            {issue.category && (
+              <span className="bg-white/90 backdrop-blur-md text-[#2D2D2D] px-2.5 py-1 rounded-full text-xs font-semibold shadow-md border border-white/40 max-w-[160px] truncate">
+                {issue.category}
+              </span>
+            )}
+
+            {issue.label && (
+              <span className="bg-[#5D866C]/80 backdrop-blur-md text-white px-2.5 py-1 rounded-full text-xs font-medium shadow-md border border-white/20 max-w-[180px] truncate">
+                {issue.label}
+              </span>
+            )}
           </div>
 
           {/* Coordinates Bar */}
@@ -99,7 +107,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
         </div>
       ) : (
         <div className="bg-[#F5F5F0] p-4 border-b border-[#E6D8C3] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border shadow-sm ${getSeverityBadgeClass(
                 issue.severity
@@ -109,9 +117,17 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
               {issue.severity}
             </span>
 
-            <span className="text-xs font-semibold px-2 py-0.5 bg-white rounded-md border border-[#E6D8C3] text-[#6B6B65]">
-              {authority.category}
-            </span>
+            {issue.category && (
+              <span className="text-xs font-semibold px-2 py-0.5 bg-white rounded-md border border-[#E6D8C3] text-[#6B6B65] max-w-[140px] truncate">
+                {issue.category}
+              </span>
+            )}
+
+            {issue.label && (
+              <span className="text-xs font-semibold px-2 py-0.5 bg-[#5D866C]/10 rounded-md border border-[#5D866C]/20 text-[#5D866C] max-w-[160px] truncate">
+                {issue.label}
+              </span>
+            )}
           </div>
 
           <div className="text-xs font-mono text-[#6B6B65] flex items-center space-x-1">

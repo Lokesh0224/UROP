@@ -66,6 +66,8 @@ export const issueAPI = {
   },
   createIssue: async (data: {
     photoUrl?: string;
+    category: string;
+    label: string;
     description: string;
     severity: string;
     location: any;
