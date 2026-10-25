@@ -8,6 +8,8 @@
     "start": "node dist/index.js",
     "dev": "tsx watch src/index.ts",
     "seed": "tsx src/utils/seed.ts",
+    "backfill:coordinates": "tsx src/utils/backfillCoordinates.ts",
+    "test": "vitest run",
     "verify": "tsc && node dist/utils/verify.js"
   },
   "dependencies": {
@@ -17,7 +19,6 @@
     "express": "^4.19.2",
     "google-auth-library": "^9.11.0",
     "jsonwebtoken": "^9.0.2",
-    "mongodb-memory-server": "^10.0.0",
     "mongoose": "^8.4.1",
     "multer": "^2.3.0"
   },
@@ -26,9 +27,11 @@
     "@types/express": "^4.17.21",
     "@types/jsonwebtoken": "^9.0.6",
     "@types/node": "^20.14.2",
+    "mongodb-memory-server": "^10.0.0",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
     "tsx": "^4.23.13",
-    "typescript": "^5.4.5"
+    "typescript": "^5.4.5",
+    "vitest": "^2.1.8"
   }
 }

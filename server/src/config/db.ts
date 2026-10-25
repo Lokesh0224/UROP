@@ -3,6 +3,10 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 
 let mongoMemoryServer: MongoMemoryServer | null = null;
 
+export const connectToMongoUri = async (uri: string): Promise<void> => {
+  await mongoose.connect(uri);
+};
+
 export const connectDB = async (): Promise<string> => {
   const uri = process.env.MONGODB_URI;
 

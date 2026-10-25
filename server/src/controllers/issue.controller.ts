@@ -10,28 +10,6 @@ export const createIssue = async (req: AuthenticatedRequest, res: Response): Pro
       return;
     }
 
-    let foundUser = await User.findById(req.user._id);
-    if (!foundUser) {
-      res.status(404).json({ message: 'User not found' });
-      return;
-    }
-
-    const user = await checkAnnualQuotaReset(foundUser);
-    if (!user) {
-      res.status(404).json({ message: 'User not found' });
-      return;
-    }
-
-    // Backend Validation Guard: Annual post limit = 10
-    if (user.postsCountYear >= 10) {
-      res.status(403).json({
-        message: 'Quota Exceeded: You have reached your maximum limit of 10 issue posts for this calendar year.',
-        quotaType: 'POSTS',
-        postsLeft: 0,
-      });
-      return;
-    }
-
     const { photoUrl, category, label, description, severity, location } = req.body;
 
     // Validate required fields (category and label replace the old title)
@@ -67,6 +45,42 @@ export const createIssue = async (req: AuthenticatedRequest, res: Response): Pro
       return;
     }
 
+    if (
+      typeof latitude !== 'number' ||
+      !Number.isFinite(latitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      typeof longitude !== 'number' ||
+      !Number.isFinite(longitude) ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      res.status(400).json({ message: 'Latitude and longitude must be finite numbers within valid ranges.' });
+      return;
+    }
+
+    let foundUser = await User.findById(req.user._id);
+    if (!foundUser) {
+      res.status(404).json({ message: 'User not found' });
+      return;
+    }
+
+    const user = await checkAnnualQuotaReset(foundUser);
+    if (!user) {
+      res.status(404).json({ message: 'User not found' });
+      return;
+    }
+
+    // Backend Validation Guard: Annual post limit = 10
+    if (user.postsCountYear >= 10) {
+      res.status(403).json({
+        message: 'Quota Exceeded: You have reached your maximum limit of 10 issue posts for this calendar year.',
+        quotaType: 'POSTS',
+        postsLeft: 0,
+      });
+      return;
+    }
+
     const newIssue = await Issue.create({
       userId: user._id,
       photoUrl: photoUrl || '',
@@ -75,8 +89,8 @@ export const createIssue = async (req: AuthenticatedRequest, res: Response): Pro
       description,
       severity,
       location: {
-        latitude: Number(latitude),
-        longitude: Number(longitude),
+        latitude,
+        longitude,
         country: String(country).trim(),
         state: String(state).trim(),
         district: String(district).trim(),

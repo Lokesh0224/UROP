@@ -48,6 +48,8 @@ export const seedDatabase = async () => {
     {
       userId: user1._id,
       photoUrl: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800',
+      category: 'Infrastructure & Roads',
+      label: 'Potholes / Damaged roads',
       description: 'Hazardous deep pothole on Main Avenue causing severe traffic slowdowns and wheel damage.',
       severity: 'High',
       location: {
@@ -65,6 +67,8 @@ export const seedDatabase = async () => {
     {
       userId: user2._id,
       photoUrl: 'https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=800',
+      category: 'Sanitation',
+      label: 'Waste collection',
       description: 'Overflowing public waste bin near central market square. Needs immediate sanitation clearance.',
       severity: 'Medium',
       location: {
@@ -82,6 +86,8 @@ export const seedDatabase = async () => {
     {
       userId: user3._id,
       photoUrl: 'https://images.unsplash.com/photo-1509114397022-ed747cca3f65?w=800',
+      category: 'Public Safety',
+      label: 'Streetlights',
       description: 'Broken streetlight pole emitting sparks on 4th Street intersection. Safety hazard for pedestrians.',
       severity: 'High',
       location: {
@@ -99,6 +105,8 @@ export const seedDatabase = async () => {
     {
       userId: user1._id,
       photoUrl: 'https://images.unsplash.com/photo-1584467735871-8e85353a8413?w=800',
+      category: 'Infrastructure & Roads',
+      label: 'Pedestrian safety',
       description: 'Faded pedestrian crosswalk markings in school zone requiring repainting for child safety.',
       severity: 'Low',
       location: {
@@ -116,6 +124,8 @@ export const seedDatabase = async () => {
     {
       userId: user2._id,
       photoUrl: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800',
+      category: 'Infrastructure & Roads',
+      label: 'Drainage',
       description: 'Clogged storm drain causing localized waterlogging after heavy rainfall.',
       severity: 'Medium',
       location: {
