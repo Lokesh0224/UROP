@@ -89,6 +89,7 @@ export const Dashboard: React.FC = () => {
     setIssues((prevIssues) =>
       prevIssues.map((item) => (item._id === issueId ? res.issue : item))
     );
+    await fetchIssues();
   };
 
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
@@ -462,7 +463,7 @@ export const Dashboard: React.FC = () => {
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}
         onSubmit={handleCreateIssue}
-        existingIssues={issues}
+        onUpvote={handleUpvoteIssue}
       />
     </div>
   );

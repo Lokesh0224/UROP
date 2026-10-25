@@ -384,7 +384,7 @@ export const Landing: React.FC = () => {
                 subtitle: 'Spatial Vector Embeddings',
                 desc: 'Matches visual patterns and geographic radius to prevent ticket spam and combine community backing.',
                 icon: Layers,
-                badge: '99.4% Accuracy',
+                badge: 'Spatial matching',
               },
               {
                 title: 'Image Understanding',
@@ -851,7 +851,7 @@ const HeroMockMap: React.FC<{ onMarkerClick: () => void }> = ({ onMarkerClick })
                 AI DETECTED
               </span>
               <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
-                96% confidence
+                Potential match
               </span>
             </div>
             <div className="text-xs font-bold text-gray-900 truncate">
@@ -1001,8 +1001,8 @@ const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onS
           {/* AI Metrics Badge Row */}
           <div className="grid grid-cols-2 gap-2 pt-1">
             <div className="bg-white rounded-xl p-2.5 border border-[#5D866C]/20 text-center">
-              <div className="text-[10px] font-bold text-gray-500 uppercase">Confidence</div>
-              <div className="text-sm font-extrabold text-[#5D866C]">96% SIMILAR</div>
+              <div className="text-[10px] font-bold text-gray-500 uppercase">Similarity</div>
+              <div className="text-sm font-extrabold text-[#5D866C]">Similar report</div>
             </div>
             <div className="bg-white rounded-xl p-2.5 border border-[#5D866C]/20 text-center">
               <div className="text-[10px] font-bold text-gray-500 uppercase">Distance</div>

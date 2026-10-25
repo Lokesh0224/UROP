@@ -107,3 +107,27 @@ export interface UserQuotaUpdate {
   postsLeft: number;
   upvotesLeft: number;
 }
+
+export interface DuplicateMatch {
+  id: string;
+  description: string;
+  category: string;
+  label: string;
+  locality: string;
+  photoUrl: string;
+  upvotes: number;
+  hasUpvoted: boolean;
+  isOwn: boolean;
+  distanceMeters: number;
+  similarityScore: number;
+  tier: 'medium' | 'high';
+  createdAt: string;
+}
+
+export interface DuplicateCheckResponse {
+  tier: 'none' | 'low' | 'medium' | 'high';
+  aiStatus: 'not_needed' | 'ok' | 'unavailable';
+  candidateCount: number;
+  bestScore: number | null;
+  matches: DuplicateMatch[];
+}

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { Issue, LocationFilters, UserProfile, UserQuotaUpdate } from '../types';
+import { DuplicateCheckResponse, Issue, LocationFilters, UserProfile, UserQuotaUpdate } from '../types';
 
 const API_BASE = '/api';
 
@@ -48,6 +48,10 @@ export const authAPI = {
 };
 
 export const issueAPI = {
+  checkDuplicates: async (data: { category: string; label: string; description: string; location: { latitude: number; longitude: number } }) => {
+    const res = await api.post<DuplicateCheckResponse>('/issues/check-duplicates', data, { timeout: 10000 });
+    return res.data;
+  },
   getIssues: async (filters?: Partial<LocationFilters>, sortBy: 'upvotes' | 'newest' = 'upvotes') => {
     const params = new URLSearchParams();
     if (filters?.country) params.append('country', filters.country);

@@ -1,4 +1,4 @@
-import { Issue, LocationData } from '../types';
+import { LocationData } from '../types';
 
 export interface AuthorityInfo {
   organization: string;
@@ -140,72 +140,4 @@ export const calculateDistance = (
     unit: 'km',
     formatted: `${distanceInKm}km away`,
   };
-};
-
-/**
- * Detect potential duplicate issues in memory from the existing issues list
- */
-export const findPotentialDuplicates = (
-  newDesc: string,
-  newLat: number,
-  newLng: number,
-  existingIssues: Issue[]
-): Array<{ issue: Issue; similarity: number; distanceFormatted: string }> => {
-  if (!newDesc.trim() || !newLat || !newLng || !existingIssues.length) return [];
-
-  const newWords = new Set(
-    newDesc
-      .toLowerCase()
-      .replace(/[^\w\s]/g, '')
-      .split(/\s+/)
-      .filter((w) => w.length > 2)
-  );
-
-  const matches: Array<{ issue: Issue; similarity: number; distanceFormatted: string }> = [];
-
-  for (const issue of existingIssues) {
-    if (!issue.location?.latitude || !issue.location?.longitude) continue;
-
-    const { distance, formatted } = calculateDistance(
-      newLat,
-      newLng,
-      issue.location.latitude,
-      issue.location.longitude
-    );
-
-    // Consider issues within 1.5km
-    if (distance <= 1500) {
-      const issueWords = new Set(
-        issue.description
-          .toLowerCase()
-          .replace(/[^\w\s]/g, '')
-          .split(/\s+/)
-          .filter((w) => w.length > 2)
-      );
-
-      let commonCount = 0;
-      newWords.forEach((w) => {
-        if (issueWords.has(w)) commonCount++;
-      });
-
-      const totalUnique = new Set([...newWords, ...issueWords]).size;
-      const textSimilarity = totalUnique > 0 ? commonCount / totalUnique : 0;
-
-      // Distance score: closer means higher match score
-      const distanceFactor = Math.max(0, 1 - distance / 1500);
-
-      // Blended score
-      const blendedSimilarity = Math.round((textSimilarity * 0.6 + distanceFactor * 0.4) * 100);
-
-      if (blendedSimilarity >= 45 || commonCount >= 2) {
-        matches.push({
-          issue,
-          similarity: Math.min(98, Math.max(60, blendedSimilarity)),
-          distanceFormatted: formatted,
-        });
-      }
-    }
-  }
-
-  return matches.sort((a, b) => b.similarity - a.similarity);
 };
