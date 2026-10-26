@@ -12,6 +12,8 @@ import {
   MIN_DESCRIPTION_LENGTH,
 } from '../config/duplicateCheckConfig.js';
 
+export const YEARLY_QUOTA_LIMIT = 10;
+
 export const createIssue = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     if (!req.user) {
@@ -201,52 +203,57 @@ export const upvoteIssue = async (req: AuthenticatedRequest, res: Response): Pro
       return;
     }
 
-    // Backend Validation Guard: Upvote limit check (< 10 per year)
-    if (user.upvotesCountYear >= 10) {
+    // Reserve one yearly upvote atomically before changing the issue.
+    const reservedUser = await User.findOneAndUpdate(
+      { _id: user._id, upvotesCountYear: { $lt: YEARLY_QUOTA_LIMIT } },
+      { $inc: { upvotesCountYear: 1 } },
+      { new: true },
+    );
+    if (!reservedUser) {
       res.status(403).json({
-        message: 'Quota Exceeded: You have reached your maximum limit of 10 upvotes for this calendar year.',
+        message: `Quota Exceeded: You have reached your maximum limit of ${YEARLY_QUOTA_LIMIT} upvotes for this calendar year.`,
         quotaType: 'UPVOTES',
         upvotesLeft: 0,
       });
       return;
     }
 
-    const issue = await Issue.findById(id);
-    if (!issue) {
-      res.status(404).json({ message: 'Issue not found' });
-      return;
+    let updatedIssue: IIssue | null;
+    try {
+      updatedIssue = await Issue.findOneAndUpdate(
+        { _id: id, upvotedBy: { $ne: reservedUser._id } },
+        {
+          $addToSet: { upvotedBy: reservedUser._id },
+          $inc: { upvotes: 1 },
+        },
+        { new: true },
+      );
+    } catch (error) {
+      await User.updateOne({ _id: reservedUser._id }, { $inc: { upvotesCountYear: -1 } });
+      throw error;
     }
 
-    // Backend Validation Guard: Ensure a user cannot upvote the same issue twice
-    const userIdObj = user._id;
-    const hasAlreadyUpvoted = issue.upvotedBy.some(
-      (upvoterId) => upvoterId.toString() === userIdObj.toString()
-    );
-
-    if (hasAlreadyUpvoted) {
+    if (!updatedIssue) {
+      await User.updateOne({ _id: reservedUser._id }, { $inc: { upvotesCountYear: -1 } });
+      const issueExists = await Issue.exists({ _id: id });
+      if (!issueExists) {
+        res.status(404).json({ message: 'Issue not found' });
+        return;
+      }
       res.status(400).json({ message: 'You have already upvoted this issue' });
       return;
     }
 
-    // Update issue count & upvotedBy array
-    issue.upvotes += 1;
-    issue.upvotedBy.push(userIdObj);
-    await issue.save();
-
-    // Decrement user available upvote balance
-    user.upvotesCountYear += 1;
-    await user.save();
-
-    const updatedIssue = await Issue.findById(id).populate('userId', 'name email avatar');
+    const populatedIssue = await updatedIssue.populate('userId', 'name email avatar');
 
     res.status(200).json({
       message: 'Upvoted successfully',
-      issue: updatedIssue,
+      issue: populatedIssue,
       userQuota: {
-        postsCountYear: user.postsCountYear,
-        upvotesCountYear: user.upvotesCountYear,
-        postsLeft: Math.max(0, 10 - user.postsCountYear),
-        upvotesLeft: Math.max(0, 10 - user.upvotesCountYear),
+        postsCountYear: reservedUser.postsCountYear,
+        upvotesCountYear: reservedUser.upvotesCountYear,
+        postsLeft: Math.max(0, YEARLY_QUOTA_LIMIT - reservedUser.postsCountYear),
+        upvotesLeft: Math.max(0, YEARLY_QUOTA_LIMIT - reservedUser.upvotesCountYear),
       },
     });
   } catch (error: any) {

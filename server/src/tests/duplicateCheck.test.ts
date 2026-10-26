@@ -23,7 +23,7 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Issue } from '../models/Issue.js';
 import { User } from '../models/User.js';
-import { createCheckDuplicatesHandler, createIssue } from '../controllers/issue.controller.js';
+import { createCheckDuplicatesHandler, createIssue, upvoteIssue, YEARLY_QUOTA_LIMIT } from '../controllers/issue.controller.js';
 import { createAiClient, AiClientError } from '../services/aiClient.js';
 import express from 'express';
 import { protect } from '../middleware/auth.js';
@@ -221,6 +221,16 @@ async function runCheck(
   const res = makeRes();
   await createCheckDuplicatesHandler(client)(req as never, res as never, (() => undefined) as never);
   return { status: res._status, body: res._body as Record<string, unknown> };
+}
+
+async function runUpvote(issueId: string, userId?: mongoose.Types.ObjectId) {
+  const req = {
+    params: { id: issueId },
+    ...(userId ? { user: { _id: userId } } : {}),
+  };
+  const res = makeRes();
+  await upvoteIssue(req as never, res as never);
+  return { status: res._status, body: res._body as Record<string, any> };
 }
 
 const validCheckBody = (lat = CENTER.latitude, lon = CENTER.longitude) => ({
@@ -914,5 +924,144 @@ describe('createIssue min-description guard', () => {
     const body = res._body as Record<string, unknown>;
     expect(body).toHaveProperty('issue');
     expect(body).toHaveProperty('userQuota');
+  });
+});
+
+// ─── Atomic upvote quota and issue mutation ───────────────────────────────────
+
+describe('atomic upvote route behavior', () => {
+  it('preserves the successful response shape, populates the issue, and allows self-upvotes', async () => {
+    const ownerAndVoter = await createUser();
+    await User.updateOne({ _id: ownerAndVoter }, { $set: { postsCountYear: 2 } });
+    const issueId = await seedIssue('Self-upvoted issue remains allowed', { userId: ownerAndVoter });
+
+    const { status, body } = await runUpvote(issueId, ownerAndVoter);
+
+    expect(status).toBe(200);
+    expect(Object.keys(body).sort()).toEqual(['issue', 'message', 'userQuota']);
+    expect(body.message).toBe('Upvoted successfully');
+    expect(body.issue.upvotes).toBe(1);
+    expect(body.issue.upvotedBy).toHaveLength(1);
+    expect(body.issue.userId).toMatchObject({ name: 'Test User', email: expect.any(String) });
+    expect(body.userQuota).toEqual({
+      postsCountYear: 2,
+      upvotesCountYear: 1,
+      postsLeft: 8,
+      upvotesLeft: YEARLY_QUOTA_LIMIT - 1,
+    });
+  });
+
+  it('returns 404 for a missing issue without consuming quota', async () => {
+    const userId = await createUser();
+    const missingId = new mongoose.Types.ObjectId().toString();
+
+    const { status, body } = await runUpvote(missingId, userId);
+
+    expect(status).toBe(404);
+    expect(body).toEqual({ message: 'Issue not found' });
+    expect((await User.findById(userId))?.upvotesCountYear).toBe(0);
+  });
+
+  it('returns 400 for an already-upvoted issue and refunds the reservation', async () => {
+    const userId = await createUser();
+    const issueId = await seedIssue('Already supported issue', { upvotedBy: [userId] });
+
+    const { status, body } = await runUpvote(issueId, userId);
+
+    expect(status).toBe(400);
+    expect(body).toEqual({ message: 'You have already upvoted this issue' });
+    expect((await User.findById(userId))?.upvotesCountYear).toBe(0);
+  });
+
+  it('returns 403 when quota is exhausted before checking an already-upvoted issue', async () => {
+    const userId = await createUser();
+    await User.updateOne({ _id: userId }, { $set: { upvotesCountYear: YEARLY_QUOTA_LIMIT } });
+    const issueId = await seedIssue('Already supported issue at quota', { upvotedBy: [userId] });
+
+    const { status, body } = await runUpvote(issueId, userId);
+
+    expect(status).toBe(403);
+    expect(body).toEqual({
+      message: `Quota Exceeded: You have reached your maximum limit of ${YEARLY_QUOTA_LIMIT} upvotes for this calendar year.`,
+      quotaType: 'UPVOTES',
+      upvotesLeft: 0,
+    });
+  });
+
+  it('preserves 401, 404 user, and invalid-id 500 behavior', async () => {
+    const issueId = await seedIssue('Status behavior issue');
+    const unauthorized = await runUpvote(issueId);
+    expect(unauthorized.status).toBe(401);
+    expect(unauthorized.body).toEqual({ message: 'Authentication required' });
+
+    const unknownUser = new mongoose.Types.ObjectId();
+    const missingUser = await runUpvote(issueId, unknownUser);
+    expect(missingUser.status).toBe(404);
+    expect(missingUser.body).toEqual({ message: 'User not found' });
+
+    const userId = await createUser();
+    const invalidId = await runUpvote('not-an-object-id', userId);
+    expect(invalidId.status).toBe(500);
+    expect(invalidId.body.message).toBe('Failed to upvote issue');
+  });
+
+  it('resets the annual quota before applying the upvote limit', async () => {
+    const userId = await createUser();
+    await User.updateOne({ _id: userId }, {
+      $set: { upvotesCountYear: YEARLY_QUOTA_LIMIT, lastResetYear: new Date().getFullYear() - 1 },
+    });
+    const issueId = await seedIssue('Issue after annual reset');
+
+    const { status } = await runUpvote(issueId, userId);
+
+    expect(status).toBe(200);
+    const user = await User.findById(userId);
+    expect(user?.lastResetYear).toBe(new Date().getFullYear());
+    expect(user?.upvotesCountYear).toBe(1);
+  });
+
+  it('allows exactly one of ten concurrent upvotes on the same issue and refunds the rest', async () => {
+    const userId = await createUser();
+    const issueId = await seedIssue('Concurrent same issue', { userId });
+
+    const results = await Promise.all(Array.from({ length: 10 }, () => runUpvote(issueId, userId)));
+
+    expect(results.filter((result) => result.status === 200)).toHaveLength(1);
+    expect(results.filter((result) => result.status === 400)).toHaveLength(9);
+    const issue = await Issue.findById(issueId);
+    expect(issue?.upvotes).toBe(1);
+    expect(issue?.upvotedBy).toHaveLength(1);
+    expect((await User.findById(userId))?.upvotesCountYear).toBe(1);
+  });
+
+  it('reserves no more than the yearly limit across concurrent issues', async () => {
+    const userId = await createUser();
+    const issueIds = await Promise.all(Array.from({ length: YEARLY_QUOTA_LIMIT + 3 }, (_, index) =>
+      seedIssue(`Concurrent issue ${index}`)
+    ));
+
+    const results = await Promise.all(issueIds.map((issueId) => runUpvote(issueId, userId)));
+
+    expect(results.filter((result) => result.status === 200)).toHaveLength(YEARLY_QUOTA_LIMIT);
+    expect(results.filter((result) => result.status === 403)).toHaveLength(3);
+    expect((await User.findById(userId))?.upvotesCountYear).toBe(YEARLY_QUOTA_LIMIT);
+    const issues = await Issue.find({ _id: { $in: issueIds } });
+    expect(issues.reduce((sum, issue) => sum + issue.upvotes, 0)).toBe(YEARLY_QUOTA_LIMIT);
+  });
+
+  it('refunds the reserved quota when the atomic issue update throws', async () => {
+    const userId = await createUser();
+    const issueId = await seedIssue('Issue update failure', { userId });
+    const updateSpy = vi.spyOn(Issue, 'findOneAndUpdate').mockRejectedValueOnce(new Error('database failure'));
+
+    try {
+      const { status, body } = await runUpvote(issueId, userId);
+      expect(status).toBe(500);
+      expect(body.message).toBe('Failed to upvote issue');
+      expect((await User.findById(userId))?.upvotesCountYear).toBe(0);
+      expect((await Issue.findById(issueId))?.upvotes).toBe(0);
+    } finally {
+      updateSpy.mockRestore();
+    }
   });
 });

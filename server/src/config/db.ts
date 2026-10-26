@@ -13,10 +13,10 @@ export const connectDB = async (): Promise<string> => {
   if (uri) {
     try {
       await mongoose.connect(uri);
-      console.log(`Connected to MongoDB instance at ${uri}`);
+      console.log('Connected to external MongoDB instance.');
       return uri;
-    } catch (error) {
-      console.warn('Could not connect to external MONGODB_URI, falling back to in-memory database:', error);
+    } catch {
+      console.warn('Could not connect to external MongoDB, falling back to in-memory database.');
     }
   }
 
@@ -24,7 +24,7 @@ export const connectDB = async (): Promise<string> => {
   mongoMemoryServer = await MongoMemoryServer.create();
   const memUri = mongoMemoryServer.getUri();
   await mongoose.connect(memUri);
-  console.log(`Connected to MongoMemoryServer at ${memUri}`);
+  console.log('Connected to MongoMemoryServer.');
   return memUri;
 };
 

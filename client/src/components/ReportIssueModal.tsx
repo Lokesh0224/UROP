@@ -387,7 +387,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
         });
       }
     } catch (err) {
-      console.error('Reverse geocoding failed:', err);
+      console.error('Reverse geocoding failed');
     } finally {
       setIsGeocoding(false);
     }
@@ -739,8 +739,8 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                         alt="Uploaded evidence"
                         className="w-full h-auto object-contain"
                         style={{ minHeight: '200px', maxHeight: '400px' }}
-                        onError={(e) => {
-                          console.error('Image load error:', photoUrl);
+                        onError={() => {
+                          console.error('Image load error');
                           setError('Failed to load uploaded image');
                         }}
                       />

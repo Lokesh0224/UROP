@@ -42,8 +42,8 @@ export const Dashboard: React.FC = () => {
     try {
       const tree = await issueAPI.getLocationTree();
       setLocationTree(tree);
-    } catch (err) {
-      console.error('Failed to load location tree', err);
+    } catch {
+      console.error('Failed to load location tree');
     }
   };
 
