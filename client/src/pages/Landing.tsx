@@ -6,30 +6,20 @@ import {
   ShieldAlert,
   ArrowRight,
   Sparkles,
-  Check,
   MapPin,
   Camera,
   Brain,
   Route,
   CheckCircle2,
-  ChevronRight,
   Menu,
   X,
   Layers,
   ThumbsUp,
-  AlertTriangle,
-  Zap,
   Clock,
   Building2,
   Users,
   Search,
-  Compass,
-  FileCheck2,
-  Bell,
-  User,
   Flame,
-  Filter,
-  Eye
 } from 'lucide-react';
 
 export const Landing: React.FC = () => {
@@ -85,7 +75,7 @@ export const Landing: React.FC = () => {
                 onClick={() => scrollToSection('ai')}
                 className="px-3.5 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-white rounded-xl transition-all"
               >
-                AI
+                Matching
               </button>
               <button
                 onClick={() => scrollToSection('about')}
@@ -159,7 +149,7 @@ export const Landing: React.FC = () => {
                 onClick={() => scrollToSection('ai')}
                 className="w-full text-left px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg"
               >
-                AI Engine
+                Similar report checks
               </button>
               <button
                 onClick={() => scrollToSection('about')}
@@ -196,14 +186,6 @@ export const Landing: React.FC = () => {
           <div className="grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Left Column: Typography & CTAs (col-span-6) */}
             <div className="lg:col-span-6 space-y-6 sm:space-y-8">
-              {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#5D866C]/10 border border-[#5D866C]/20 shadow-xs">
-                <Sparkles className="w-3.5 h-3.5 text-[#5D866C]" />
-                <span className="text-xs font-bold text-[#2C3E35] tracking-wider uppercase">
-                  AI-POWERED CIVIC PLATFORM
-                </span>
-              </div>
-
               {/* Headline */}
               <div className="space-y-3">
                 <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-gray-950 tracking-tight leading-[1.08]">
@@ -211,14 +193,13 @@ export const Landing: React.FC = () => {
                   <span className="block text-[#3F654C]">Into Action.</span>
                 </h1>
                 <p className="text-xl sm:text-2xl font-semibold text-gray-800 tracking-tight pt-1">
-                  Report. Connect. Resolve.
+                  Report. Support. Follow up.
                 </p>
               </div>
 
               {/* Description */}
               <p className="text-base sm:text-lg text-gray-600 leading-relaxed max-w-xl">
-                Report public issues with a photo and location. Civic Sense uses AI to understand the problem,
-                prevent duplicate complaints and connect it to the right authority.
+                Describe a public issue with a photo and location, or support a report that already exists. Civic Sense records community concerns; it does not guarantee municipal action.
               </p>
 
               {/* Action Buttons */}
@@ -257,10 +238,6 @@ export const Landing: React.FC = () => {
       <section className="py-12 lg:py-20 bg-white border-y border-gray-200/80 relative">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto space-y-4 mb-14">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-800 border border-amber-500/20 text-xs font-bold uppercase tracking-wider">
-              <Zap className="w-3.5 h-3.5 text-amber-600" />
-              <span>Smart Deduplication Engine</span>
-            </div>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-950 tracking-tight leading-tight">
               One problem.<br />
               One complaint.<br />
@@ -284,12 +261,11 @@ export const Landing: React.FC = () => {
       <section id="how-it-works" className="py-12 lg:py-20 bg-[#FBFBF9] relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#5D866C]">Process</span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-950 tracking-tight">
               How Civic Sense Works
             </h2>
             <p className="text-base text-gray-600">
-              A frictionless 4-step pipeline bridging everyday citizens with civic authorities.
+              A clear record of the problem helps your community understand it.
             </p>
           </div>
 
@@ -299,7 +275,7 @@ export const Landing: React.FC = () => {
                 num: '01',
                 title: 'Report',
                 desc: 'Photo + location',
-                longDesc: 'Capture an issue in seconds. Automatic GPS geolocation stamps your exact coordinate.',
+                longDesc: 'Add a photo if useful. Choose the location and describe the problem.',
                 icon: Camera,
                 color: '#EF4444',
                 bgColor: 'bg-red-500/10',
@@ -307,9 +283,9 @@ export const Landing: React.FC = () => {
               },
               {
                 num: '02',
-                title: 'Understand',
-                desc: 'AI analyzes the issue',
-                longDesc: 'Vision models classify category, severity, and detect potential duplicate reports nearby.',
+                title: 'Check nearby reports',
+                desc: 'Review possible matches',
+                longDesc: 'Choose the category and severity. Check similar reports before submitting.',
                 icon: Brain,
                 color: '#F59E0B',
                 bgColor: 'bg-amber-500/10',
@@ -317,9 +293,9 @@ export const Landing: React.FC = () => {
               },
               {
                 num: '03',
-                title: 'Route',
-                desc: 'Find responsible authority',
-                longDesc: 'Smart routing algorithms dispatch the ticket to the exact municipal division responsible.',
+                title: 'Submit',
+                desc: 'Create a community record',
+                longDesc: 'Your report appears in the community feed. It is not automatically sent to a municipality.',
                 icon: Route,
                 color: '#3B82F6',
                 bgColor: 'bg-blue-500/10',
@@ -327,9 +303,9 @@ export const Landing: React.FC = () => {
               },
               {
                 num: '04',
-                title: 'Resolve',
-                desc: 'Track progress',
-                longDesc: 'Receive status milestones in real-time as field teams inspect, work, and fix the problem.',
+                title: 'Support',
+                desc: 'Follow your reports',
+                longDesc: 'Find your reports in My Issues and support other residents. Repair status is not tracked by this version.',
                 icon: CheckCircle2,
                 color: '#10B981',
                 bgColor: 'bg-emerald-500/10',
@@ -363,74 +339,12 @@ export const Landing: React.FC = () => {
         </div>
       </section>
 
-      {/* ─── AI SECTION ─── */}
-      <section id="ai" className="py-20 lg:py-28 bg-white border-t border-gray-200/80 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#5D866C]/10 text-[#5D866C] border border-[#5D866C]/20 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Intelligence at Scale</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-950 tracking-tight">
-              AI that understands your city.
-            </h2>
-            <p className="text-base sm:text-lg text-gray-600">
-              Purpose-built machine intelligence that removes administrative bottlenecks and accelerates public repair timelines.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              {
-                title: 'Duplicate Detection',
-                subtitle: 'Spatial Vector Embeddings',
-                desc: 'Matches visual patterns and geographic radius to prevent ticket spam and combine community backing.',
-                icon: Layers,
-                badge: 'Spatial matching',
-              },
-              {
-                title: 'Image Understanding',
-                subtitle: 'Multimodal Vision Models',
-                desc: 'Automatically evaluates asphalt potholes, garbage spillage volumes, and pipeline burst severity from photos.',
-                icon: Camera,
-                badge: 'Instant Vision',
-              },
-              {
-                title: 'Category & Severity',
-                subtitle: 'Automated Priority Scoring',
-                desc: 'Triages High, Medium, and Low risk hazards to ensure immediate public safety dangers are addressed first.',
-                icon: AlertTriangle,
-                badge: 'Smart Triage',
-              },
-              {
-                title: 'Authority Routing',
-                subtitle: 'Municipal Department Mapping',
-                desc: 'Directs complaints precisely to zonal corporations, electricity boards, water works, or road departments.',
-                icon: Building2,
-                badge: 'Zero Bureaucracy',
-              },
-            ].map((feature, idx) => (
-              <div
-                key={idx}
-                className="bg-[#FAFAFA] rounded-3xl p-7 border border-gray-200 hover:border-[#5D866C]/40 hover:bg-white hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-5">
-                    <div className="w-12 h-12 rounded-2xl bg-[#5D866C]/10 border border-[#5D866C]/20 flex items-center justify-center text-[#5D866C]">
-                      <feature.icon className="w-6 h-6" strokeWidth={2.2} />
-                    </div>
-                    <span className="text-[11px] font-bold text-[#5D866C] bg-[#5D866C]/10 px-2.5 py-1 rounded-full border border-[#5D866C]/20">
-                      {feature.badge}
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-bold text-gray-950 mb-1">{feature.title}</h3>
-                  <div className="text-xs font-semibold text-gray-500 mb-3">{feature.subtitle}</div>
-                  <p className="text-sm text-gray-600 leading-relaxed">{feature.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      <section id="ai" className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
+        <details className="border border-gray-200 rounded-xl bg-white p-6">
+          <summary className="font-semibold cursor-pointer">How similar reports are checked</summary>
+          <p className="mt-3 text-gray-700 leading-relaxed">Civic Sense checks nearby reports with the same category and label, and can compare their descriptions. Suggested matches may be wrong. Review the location and description before supporting an existing report.</p>
+          <p className="mt-3 text-gray-700">If the comparison service is unavailable, you can still submit a report. Photos are not automatically classified.</p>
+        </details>
       </section>
 
       {/* ─── MAP SECTION ─── */}
@@ -527,7 +441,7 @@ export const Landing: React.FC = () => {
                 <span className="text-xl font-bold text-gray-900 tracking-tight">Civic Sense</span>
               </div>
               <p className="text-sm text-gray-600 leading-relaxed max-w-sm">
-                Next-generation civic infrastructure intelligence. Empowering citizens to report, track, and resolve local municipal issues collaboratively.
+                A place for residents to record local problems and support existing reports. This version does not provide municipal dispatch or repair tracking.
               </p>
               <div className="text-xs text-gray-500">
                 Built for citizens • Connected to communities • Designed for action
@@ -550,7 +464,7 @@ export const Landing: React.FC = () => {
                 </li>
                 <li>
                   <button onClick={() => scrollToSection('ai')} className="hover:text-gray-900">
-                    AI Engine
+                    Similar report checks
                   </button>
                 </li>
                 <li>
@@ -777,8 +691,8 @@ const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onS
             <div className="w-8 h-8 rounded-full bg-[#5D866C]/15 border border-[#5D866C]/30 text-[#3F654C] flex items-center justify-center font-bold text-sm shadow-sm">
               <Sparkles className="w-4 h-4" />
             </div>
-            <div className="text-[10px] font-black tracking-tighter text-[#5D866C] whitespace-nowrap">
-              AI MATCH
+            <div className="text-[10px] font-black tracking-tighter text-[#3F654C] whitespace-nowrap">
+              POSSIBLE MATCH
             </div>
           </div>
         </div>
