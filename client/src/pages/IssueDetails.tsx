@@ -11,6 +11,8 @@ import {
   Loader2,
   Share2,
 } from 'lucide-react';
+import { UpvoteButton } from '../components/UpvoteButton';
+import { IssueSkeleton } from '../components/IssueSkeleton';
 import { Issue } from '../types';
 import { issueAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -27,7 +29,6 @@ export const IssueDetails: React.FC = () => {
 
   const [issue, setIssue] = useState<Issue | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isUpvoting, setIsUpvoting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,33 +52,15 @@ export const IssueDetails: React.FC = () => {
     if (issue && params.get('action') === 'support') supportRef.current?.focus();
   }, [issue, params]);
 
-  const handleUpvote = async () => {
-    if (!issue || issue.isSample || isUpvoting) return;
-
-    if (user && user.upvotesCountYear >= 10) {
-      alert('Quota Exceeded: You have reached your maximum limit of 10 upvotes for this year.');
-      return;
-    }
-
-    try {
-      setIsUpvoting(true);
-      const res = await issueAPI.upvoteIssue(issue._id);
-      setIssue(res.issue);
-      if (res.userQuota) {
-        updateUserQuota(res.userQuota);
-      }
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to upvote');
-    } finally {
-      setIsUpvoting(false);
-    }
+  const handleUpvote = async (issueId: string) => {
+    const res = await issueAPI.upvoteIssue(issueId);
+    setIssue(res.issue);
+    if (res.userQuota) updateUserQuota(res.userQuota);
   };
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 text-[#5D866C] animate-spin" />
-      </div>
+      <div className="max-w-4xl mx-auto p-4 sm:p-6"><IssueSkeleton /></div>
     );
   }
 
@@ -198,7 +181,7 @@ export const IssueDetails: React.FC = () => {
           </div>
 
           {/* Upvote Call-to-action */}
-          <div className="flex items-center justify-between p-4 bg-[#F5F5F0] rounded-xl border border-[#E6D8C3]">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-[#F5F5F0] rounded-xl border border-[#E6D8C3]">
             <div>
               <p className="text-sm font-bold text-[#2D2D2D]">Support this report</p>
               <p className="text-xs text-[#6B6B65]">
@@ -206,22 +189,9 @@ export const IssueDetails: React.FC = () => {
               </p>
             </div>
 
-            <button
-              ref={supportRef}
-              onClick={handleUpvote}
-              disabled={issue.isSample || isUpvoting || !!isUpvotedByMe}
-              className={`px-5 py-2.5 rounded-xl font-bold text-sm flex items-center space-x-2 transition-all ${
-                isUpvotedByMe
-                  ? 'bg-[#5D866C]/20 text-[#5D866C] border border-[#5D866C]/40 cursor-default'
-                  : 'bg-[#5D866C] text-white hover:bg-[#4E725B] shadow-sm'
-              }`}
-            >
-              <TrendingUp className="w-4 h-4" />
-              <span>{issue.isSample ? 'Sample · read only' : isUpvotedByMe ? 'Upvoted' : 'Upvote'}</span>
-              <span className="bg-white/20 px-1.5 py-0.5 rounded text-xs">
-                {issue.upvotes}
-              </span>
-            </button>
+            <UpvoteButton key={issue._id} ref={supportRef} issueId={issue._id} count={issue.upvotes}
+              voted={!!isUpvotedByMe} readOnly={issue.isSample} quotaExhausted={!!user && user.upvotesLeft <= 0}
+              disabled={!user} onUpvote={handleUpvote} />
           </div>
 
           {/* Location & Authority Breakdown Grid */}

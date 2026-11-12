@@ -13,6 +13,7 @@ import {
   MapPin,
   Sparkles,
 } from 'lucide-react';
+import { IssueSkeleton } from '../components/IssueSkeleton';
 import { IssueCard } from '../components/IssueCard';
 import { ReportIssueModal } from '../components/ReportIssueModal';
 
@@ -90,6 +91,7 @@ export const Dashboard: React.FC = () => {
     }
     await fetchIssues();
     await fetchLocationTree();
+    return res.issue;
   };
 
   const handleUpvoteIssue = async (issueId: string) => {
@@ -99,8 +101,8 @@ export const Dashboard: React.FC = () => {
     }
     setIssues((prevIssues) =>
       prevIssues.map((item) => (item._id === issueId ? res.issue : item))
+        .sort((a, b) => sortBy === 'upvotes' ? b.upvotes - a.upvotes : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     );
-    await fetchIssues();
   };
 
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
@@ -304,7 +306,7 @@ export const Dashboard: React.FC = () => {
 
         {/* Filter Panel (Collapsible) */}
         {showFilters && (
-          <div className="pt-3 border-t border-[#E6D8C3] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="motion-state pt-3 border-t border-[#E6D8C3] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#2D2D2D] mb-1">
                 Country
@@ -433,13 +435,10 @@ export const Dashboard: React.FC = () => {
 
       {/* Feed Loading */}
       {isLoading ? (
-        <div className="py-20 flex flex-col items-center justify-center space-y-3 bg-white rounded-2xl border border-[#E6D8C3]">
-          <Loader2 className="w-8 h-8 text-[#5D866C] animate-spin" />
-          <p className="text-sm font-semibold text-[#6B6B65]">Loading civic issues...</p>
-        </div>
+        <IssueSkeleton />
       ) : issues.length === 0 ? (
         /* Empty State */
-        <div className="py-16 px-6 text-center bg-white rounded-2xl border border-[#E6D8C3] space-y-4">
+        <div className="motion-state py-16 px-6 text-center bg-white rounded-2xl border border-[#E6D8C3] space-y-4">
           <div className="w-16 h-16 mx-auto rounded-full bg-[#5D866C]/10 text-[#5D866C] flex items-center justify-center">
             <FilterX className="w-8 h-8" />
           </div>

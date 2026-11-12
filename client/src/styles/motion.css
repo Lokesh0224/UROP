@@ -1,0 +1,98 @@
+/* Civic Sense motion: acknowledge effort, then get out of the resident's way. */
+:root {
+  --motion-fast: 150ms;
+  --motion-control: 240ms;
+  --motion-vote: 330ms;
+  --motion-success: 480ms;
+  --motion-arrive: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-settle: cubic-bezier(0.22, 0.8, 0.28, 1);
+}
+
+.motion-button, .landing-page button, .landing-page a, .vote-button {
+  transition: color var(--motion-fast), background-color var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-control), transform var(--motion-fast) var(--motion-settle);
+  touch-action: manipulation;
+}
+.motion-button:active:not(:disabled), .landing-page button:not([aria-pressed]):active:not(:disabled), .vote-button:active:not(:disabled) { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) {
+  .motion-card:hover, .motion-card:focus-within { transform: translateY(-2px); box-shadow: 0 8px 22px rgb(44 62 53 / 9%); }
+  .receipt-view:hover { transform: translateY(-1px); background: #36573f; }
+}
+.motion-card { transition: transform var(--motion-control) var(--motion-arrive), box-shadow var(--motion-control), border-color var(--motion-fast); }
+.motion-state { animation: state-arrive var(--motion-control) var(--motion-arrive); }
+.motion-route, .auth-card { animation: route-arrive var(--motion-control) var(--motion-arrive); }
+.motion-scrim { animation: route-arrive var(--motion-fast) ease-out; }
+.motion-dialog { animation: dialog-arrive var(--motion-control) var(--motion-arrive); }
+.motion-spinner { animation: civic-spin 800ms linear infinite; flex-shrink: 0; }
+.submission-button { min-height: 44px; min-width: 160px; justify-content: center; }
+.submission-button[aria-busy=true] { background: #3f654c; }
+
+/* The only expansive moment: a receipt for a confirmed community report. */
+.submission-receipt { padding: clamp(16px, 4vw, 32px) 0; color: #2c3e35; }
+.receipt-seal { width: 76px; height: 76px; margin-bottom: 24px; background: #e5efe7; border-radius: 50%; animation: seal-arrive var(--motion-success) var(--motion-arrive); }
+.success-check { width: 100%; height: 100%; stroke: #3f654c; stroke-width: 2.5; }
+.success-check circle { stroke: #bfd5c4; stroke-width: 1; }
+.success-check path { stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: check-draw var(--motion-success) var(--motion-arrive); }
+.receipt-copy { animation: state-arrive var(--motion-success) var(--motion-arrive); }
+.receipt-copy h3 { font-size: clamp(24px, 5vw, 32px); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 12px; }
+.receipt-copy > p { max-width: 48ch; line-height: 1.6; color: #526459; }
+.receipt-label { font-size: 13px; font-weight: 600; }
+.receipt-reference { margin: 24px 0; padding: 16px 0; border-top: 1px solid #dce6dd; border-bottom: 1px solid #dce6dd; }
+.receipt-reference dt { font-size: 13px; color: #526459; margin-bottom: 6px; }
+.receipt-reference dd { overflow-wrap: anywhere; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.receipt-view { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; padding: 12px 18px; background: #4a6e57; color: white; font-weight: 600; border-radius: 12px; }
+
+.vote-control { min-width: 0; max-width: 100%; }
+.vote-button { min-width: 132px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; position: relative; min-height: 44px; padding: 8px 12px; border: 1px solid #4a6e57; border-radius: 12px; background: #4a6e57; color: white; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.vote-button[aria-pressed=true] { background: #e5efe7; color: #34533d; border-color: #b4cdbb; }
+.vote-button:disabled:not([aria-pressed=true]):not([aria-busy=true]) { background: #f1f2ee; color: #5c665e; border-color: #d8dfd8; }
+.vote-icon-slot { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; position: relative; flex-shrink: 0; }
+.vote-count { display: inline-block; min-width: 3ch; text-align: center; font-variant-numeric: tabular-nums; }
+.vote-button[data-feedback=success] .vote-glyph { animation: vote-settle var(--motion-vote) var(--motion-settle); }
+.vote-button[data-feedback=success] .vote-count { animation: count-arrive var(--motion-control) var(--motion-arrive); }
+.vote-ripple { position: absolute; inset: -6px; border: 1px solid #5d866c; border-radius: 50%; opacity: 0; pointer-events: none; animation: support-ripple var(--motion-vote) ease-out; }
+.vote-error { max-width: 32ch; white-space: normal; overflow-wrap: anywhere; margin-top: 8px; font-size: 13px; line-height: 1.5; color: #b42318; }
+
+.issue-skeleton { padding: 24px; min-height: 220px; border: 1px solid #e6d8c3; border-radius: 16px; background: white; display: flex; flex-direction: column; gap: 16px; }
+.skeleton-line { height: 14px; border-radius: 5px; background: #e7ece5; animation: skeleton-breathe 1200ms ease-in-out infinite alternate; }
+.skeleton-short { width: 30%; margin-bottom: 12px; }
+.skeleton-medium { width: 65%; }
+
+.hero-copy > * { animation: hero-arrive var(--motion-success) var(--motion-arrive) both; }
+.hero-copy > :nth-child(2) { animation-delay: 40ms; }
+.hero-copy > :nth-child(3) { animation-delay: 80ms; }
+.hero-copy > :nth-child(4) { animation-delay: 120ms; }
+[data-motion-reveal][data-revealed=true] > div { animation: state-arrive var(--motion-success) var(--motion-arrive); }
+[data-revealed=true] .motion-stagger > * { animation: state-arrive var(--motion-control) var(--motion-arrive) both; }
+[data-revealed=true] .motion-stagger > :nth-child(2) { animation-delay: 30ms; }
+[data-revealed=true] .motion-stagger > :nth-child(3) { animation-delay: 60ms; }
+[data-revealed=true] .motion-stagger > :nth-child(4) { animation-delay: 90ms; }
+.motion-marker-pulse { pointer-events: none; animation: marker-pulse var(--motion-vote) ease-out forwards; }
+.marker-selected > div { animation: marker-select var(--motion-control) var(--motion-arrive); outline: 3px solid #34533d; outline-offset: 3px; }
+.landing-page button[aria-pressed] { transition: background-color var(--motion-fast), color var(--motion-fast), box-shadow var(--motion-control); }
+
+@keyframes civic-spin { to { transform: rotate(360deg); } }
+@keyframes route-arrive { from { opacity: 0.75; } to { opacity: 1; } }
+@keyframes state-arrive { from { opacity: 0.7; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes hero-arrive { from { opacity: 0.65; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes dialog-arrive { from { opacity: 0.7; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: none; } }
+@keyframes seal-arrive { from { transform: scale(0.9); } to { transform: scale(1); } }
+@keyframes check-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes vote-settle { 0% { transform: scale(0.85); } 45% { transform: scale(1.18) rotate(-6deg); } 100% { transform: scale(1); } }
+@keyframes support-ripple { from { transform: scale(0.65); opacity: 0.7; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes count-arrive { from { transform: translateY(3px); opacity: 0.5; } to { transform: none; opacity: 1; } }
+@keyframes skeleton-breathe { from { opacity: 0.45; } to { opacity: 0.85; } }
+@keyframes marker-pulse { from { transform: scale(0.75); opacity: 0.45; } to { transform: scale(1.35); opacity: 0; } }
+@keyframes marker-select { from { opacity: 0.65; } to { opacity: 1; } }
+
+/* Same confirmation and readable states, without spatial effects or drawn paths. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy > *, .motion-state, .motion-route, .auth-card, .motion-dialog, .motion-scrim,
+  .receipt-seal, .receipt-copy, .success-check path, .vote-glyph, .vote-count,
+  .vote-ripple, .motion-marker-pulse, .marker-selected > div, .skeleton-line,
+  [data-motion-reveal] > div, .motion-stagger > *, .motion-spinner { animation: none !important; }
+  .success-check path { stroke-dashoffset: 0; }
+  .motion-button:active:not(:disabled), .landing-page button:not([aria-pressed]):active:not(:disabled), .vote-button:active:not(:disabled) { transform: none; }
+  .motion-card:hover, .motion-card:focus-within, .receipt-view:hover { transform: none; }
+  .vote-ripple, .motion-marker-pulse { display: none; }
+  .skeleton-line { opacity: 0.65; }
+}

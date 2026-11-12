@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSectionReveals } from '../hooks/useSectionReveals';
 import { selectVisibleIssue } from '../utils/mapSelection';
 import { loginUrl } from '../utils/authNavigation';
 import { useNavigate } from 'react-router-dom';
@@ -24,6 +25,7 @@ import {
 
 export const Landing: React.FC = () => {
   const navigate = useNavigate();
+  const landingRef = useSectionReveals();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedIssueCategory, setSelectedIssueCategory] = useState<string>('all');
 
@@ -36,7 +38,7 @@ export const Landing: React.FC = () => {
   };
 
   return (
-    <div className="landing-page min-h-screen bg-[#FAFAFA] text-[#111827] font-sans selection:bg-[#5D866C]/20 selection:text-[#2C3E35]">
+    <div ref={landingRef} className="landing-page min-h-screen bg-[#FAFAFA] text-[#111827] font-sans selection:bg-[#5D866C]/20 selection:text-[#2C3E35]">
       <a href="#main-content" className="skip-link">Skip to content</a>
       {/* ─── NAVBAR ─── */}
       <nav className="sticky top-0 z-50 bg-[#FAFAFA]/90 backdrop-blur-xl border-b border-gray-200/80 transition-all">
@@ -185,7 +187,7 @@ export const Landing: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
           <div className="grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Left Column: Typography & CTAs (col-span-6) */}
-            <div className="lg:col-span-6 space-y-6 sm:space-y-8">
+            <div className="hero-copy lg:col-span-6 space-y-6 sm:space-y-8">
               {/* Headline */}
               <div className="space-y-3">
                 <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-gray-950 tracking-tight leading-[1.08]">
@@ -258,7 +260,7 @@ export const Landing: React.FC = () => {
       </section>
 
       {/* ─── HOW IT WORKS ─── */}
-      <section id="how-it-works" className="py-12 lg:py-20 bg-[#FBFBF9] relative">
+      <section data-motion-reveal id="how-it-works" className="py-12 lg:py-20 bg-[#FBFBF9] relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-950 tracking-tight">
@@ -269,7 +271,7 @@ export const Landing: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="motion-stagger grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               {
                 num: '01',
@@ -348,7 +350,7 @@ export const Landing: React.FC = () => {
       </section>
 
       {/* ─── MAP SECTION ─── */}
-      <section id="explore" className="py-12 lg:py-20 bg-[#FBFBF9] border-t border-gray-200/80 relative">
+      <section data-motion-reveal id="explore" className="py-12 lg:py-20 bg-[#FBFBF9] border-t border-gray-200/80 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
             <div className="space-y-3">
@@ -588,7 +590,7 @@ const HeroMockMap: React.FC<{ onMarkerClick: () => void }> = ({ onMarkerClick })
         className="absolute left-[34%] top-[38%] -translate-x-1/2 -translate-y-1/2 min-w-11 min-h-11 flex items-center justify-center group z-20"
       >
         <div className="relative">
-          <div className="absolute -inset-2 rounded-full bg-red-500/30 animate-ping" />
+          {activeMarker === 1 && <div className="absolute -inset-2 rounded-full bg-red-500/30 motion-marker-pulse" />}
           <div className="w-8 h-8 rounded-full bg-red-500 border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold transition-transform group-hover:scale-125">
             <span className="w-2.5 h-2.5 rounded-full bg-white" />
           </div>
@@ -617,7 +619,7 @@ const HeroMockMap: React.FC<{ onMarkerClick: () => void }> = ({ onMarkerClick })
         className="absolute left-[48%] top-[70%] -translate-x-1/2 -translate-y-1/2 min-w-11 min-h-11 flex items-center justify-center group z-20"
       >
         <div className="relative">
-          <div className="absolute -inset-1.5 rounded-full bg-blue-500/30 animate-pulse" />
+          {activeMarker === 3 && <div className="absolute -inset-1.5 rounded-full bg-blue-500/30 motion-marker-pulse" />}
           <div className="w-7 h-7 rounded-full bg-blue-500 border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold transition-transform group-hover:scale-125">
             <span className="w-2 h-2 rounded-full bg-white" />
           </div>
@@ -642,7 +644,7 @@ const HeroMockMap: React.FC<{ onMarkerClick: () => void }> = ({ onMarkerClick })
       </button>
 
       </div>
-      <div className="p-4 bg-white" aria-live="polite">
+      <div key={activeMarker} className="motion-state p-4 bg-white" aria-live="polite">
         <p className="font-semibold text-gray-900">{['Road pothole', 'Uncollected waste', 'Water leak', 'Streetlight out'][activeMarker - 1]} · Sample</p>
         <button onClick={onMarkerClick} className="min-h-11 text-sm font-semibold text-[#3F654C] underline">Explore sample reports</button>
       </div>
@@ -869,7 +871,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
               <div className="relative flex flex-col items-center">
                 {isSelected && (
                   <div
-                    className="absolute -inset-3 rounded-full animate-ping opacity-40"
+                    className="absolute -inset-3 rounded-full motion-marker-pulse opacity-40"
                     style={{ backgroundColor: issue.markerColor }}
                   />
                 )}
@@ -911,7 +913,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
       </div>
 
       {/* Side Complaint Detail Card (col-span-4) */}
-      {activeIssue ? <div id="sample-details" role="region" aria-label="Selected sample report" aria-live="polite" className="lg:col-span-4 bg-white rounded-2xl p-6 sm:p-7 border border-gray-200/90 shadow-md flex flex-col justify-between space-y-6">
+      {activeIssue ? <div key={activeIssue.id} id="sample-details" role="region" aria-label="Selected sample report" aria-live="polite" className="motion-state lg:col-span-4 bg-white rounded-2xl p-6 sm:p-7 border border-gray-200/90 shadow-md flex flex-col justify-between space-y-6">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${activeIssue.badgeColor}`}>
@@ -957,7 +959,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
             Browse resident reports
           </button>
         </div>
-      </div> : <div id="sample-details" role="status" className="lg:col-span-4 p-6 bg-white rounded-xl border border-gray-200">No sample reports match this category. Choose All Issues to see the examples.</div>}
+      </div> : <div id="sample-details" role="status" className="motion-state lg:col-span-4 p-6 bg-white rounded-xl border border-gray-200">No sample reports match this category. Choose All Issues to see the examples.</div>}
     </div>
   );
 };

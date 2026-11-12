@@ -163,7 +163,7 @@ export const MapPage: React.FC = () => {
 
         {/* Selected Issue Quick View Footer */}
         {selectedIssue && (
-          <div className="p-3 bg-[#F5F5F0] border-t border-[#E6D8C3] flex items-center justify-between">
+          <div key={selectedIssue._id} className="motion-state p-3 bg-[#F5F5F0] border-t border-[#E6D8C3] flex items-center justify-between">
             <div className="truncate mr-2">
               <p className="text-xs font-bold text-[#2D2D2D] truncate">
                 {selectedIssue.description}
@@ -187,6 +187,7 @@ export const MapPage: React.FC = () => {
       <div className="flex-1 h-1/2 md:h-full relative">
         <CivicMap
           issues={filteredIssues}
+          selectedIssueId={selectedIssue?._id}
           center={selectedIssue ? [selectedIssue.location.latitude, selectedIssue.location.longitude] : mapCenter}
           zoom={13}
           onMarkerClick={handleIssueSelect}

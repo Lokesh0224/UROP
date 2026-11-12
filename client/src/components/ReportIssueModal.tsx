@@ -13,12 +13,16 @@ import {
   Tag,
   Layers,
 } from 'lucide-react';
-import { SeverityType, LocationData, DuplicateCheckResponse, DuplicateMatch, ISSUE_CATEGORIES, IssueCategoryName } from '../types';
+import { Issue, SeverityType, LocationData, DuplicateCheckResponse, DuplicateMatch, ISSUE_CATEGORIES, IssueCategoryName } from '../types';
 import { LocationPicker } from './map/LocationPicker';
 import { getResponsibleAuthority } from '../utils/authority';
 import { issueAPI, uploadAPI } from '../services/api';
 import { resolveImageUrl } from '../utils/image';
 import { canSubmitAnyway, getApiErrorMessage, getBlockMessage, getUpvoteButtonState, meetsMinimumDescriptionLength, MIN_DESCRIPTION_LENGTH, shouldShowDuplicatePanel } from '../utils/duplicateFlow';
+import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
+import { SubmissionReceipt } from './SubmissionReceipt';
+import { receiptFromReport, ReportReceipt } from '../utils/confirmedAction';
 import { useAuth } from '../context/AuthContext';
 
 const CATEGORY_NAMES = Object.keys(ISSUE_CATEGORIES) as IssueCategoryName[];
@@ -33,7 +37,7 @@ interface ReportIssueModalProps {
     description: string;
     severity: SeverityType;
     location: LocationData;
-  }) => Promise<void>;
+  }) => Promise<Issue>;
   onUpvote: (issueId: string) => Promise<void>;
 }
 
@@ -44,6 +48,9 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
   onUpvote,
 }) => {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const [receipt, setReceipt] = useState<ReportReceipt | null>(null);
+  const mutationBusy = useRef(false);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
@@ -81,36 +88,28 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submitState, setSubmitState] = useState<'review' | 'checking' | 'duplicates' | 'upvoted'>('review');
+  const [submitState, setSubmitState] = useState<'review' | 'checking' | 'saving' | 'duplicates' | 'upvoted'>('review');
   const [duplicateResponse, setDuplicateResponse] = useState<DuplicateCheckResponse | null>(null);
   const [upvotingId, setUpvotingId] = useState<string | null>(null);
   const [localQuotaExhausted, setLocalQuotaExhausted] = useState(false);
   const attemptRef = useRef(0);
   const closeCalledRef = useRef(false);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const duplicateHeadingRef = useRef<HTMLHeadingElement>(null);
-  const clearCloseTimer = () => {
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  };
   const closeModal = () => {
     if (closeCalledRef.current) return;
     closeCalledRef.current = true;
-    clearCloseTimer();
     attemptRef.current += 1;
     onClose();
   };
   const invalidateAttempt = () => {
     attemptRef.current += 1;
+    mutationBusy.current = false;
     setIsLoading(false);
     setSubmitState('review');
     setDuplicateResponse(null);
     setUpvotingId(null);
-    clearCloseTimer();
   };
 
   // Camera states
@@ -142,10 +141,11 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
   // Reset state when modal opens
   useEffect(() => {
-    clearCloseTimer();
     if (isOpen) {
       closeCalledRef.current = false;
       setStep(1);
+      setReceipt(null);
+      mutationBusy.current = false;
       setLocationConfirmed(false);
       setPhotoUrl('');
       setPhotoFile(null);
@@ -164,6 +164,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       stopCamera(true);
     } else {
       attemptRef.current += 1;
+      mutationBusy.current = false;
       setIsLoading(false);
     }
   }, [isOpen]);
@@ -198,8 +199,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
   useEffect(() => {
     return () => {
-      clearCloseTimer();
-      stopCamera(true);
+        stopCamera(true);
     };
   }, []);
 
@@ -488,7 +488,8 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
   };
 
   const handleSubmit = async () => {
-    if (isLoading) return;
+    if (isLoading || mutationBusy.current || receipt) return;
+    mutationBusy.current = true;
     const attemptId = ++attemptRef.current;
     setIsLoading(true);
     setSubmitState('checking');
@@ -517,36 +518,45 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
         setSubmitState('duplicates');
         return;
       }
-      await onSubmit(payload);
-      if (attemptRef.current === attemptId) closeModal();
+      setSubmitState('saving');
+      const created = await onSubmit(payload);
+      if (attemptRef.current === attemptId) setReceipt(receiptFromReport(created));
     } catch (err) {
       if (attemptRef.current === attemptId) setError(getApiErrorMessage(err));
     } finally {
       if (attemptRef.current === attemptId) {
+        mutationBusy.current = false;
         setIsLoading(false);
-        setSubmitState((state) => state === 'checking' ? 'review' : state);
+        setSubmitState((state) => state === 'checking' || state === 'saving' ? 'review' : state);
       }
     }
   };
 
   const submitAnyway = async () => {
-    if (isLoading) return;
+    if (isLoading || mutationBusy.current || receipt) return;
+    mutationBusy.current = true;
     const attemptId = ++attemptRef.current;
     setIsLoading(true);
+    setSubmitState('saving');
     setError(null);
     try {
-      await onSubmit({ photoUrl: photoUrl.trim() || undefined, category: effectiveCategory, label: effectiveLabel, description, severity, location });
-      if (attemptRef.current === attemptId) closeModal();
+      const created = await onSubmit({ photoUrl: photoUrl.trim() || undefined, category: effectiveCategory, label: effectiveLabel, description, severity, location });
+      if (attemptRef.current === attemptId) setReceipt(receiptFromReport(created));
     } catch (err) {
       if (attemptRef.current === attemptId) setError(getApiErrorMessage(err));
     } finally {
-      if (attemptRef.current === attemptId) setIsLoading(false);
+      if (attemptRef.current === attemptId) {
+        mutationBusy.current = false;
+        setIsLoading(false);
+        setSubmitState((state) => state === 'saving' ? 'duplicates' : state);
+      }
     }
   };
 
   const handleDuplicateUpvote = async (match: DuplicateMatch) => {
     const quotaExhausted = localQuotaExhausted || (!!user && user.upvotesLeft <= 0);
-    if (getUpvoteButtonState(match, quotaExhausted) !== 'available' || isLoading) return;
+    if (getUpvoteButtonState(match, quotaExhausted) !== 'available' || isLoading || mutationBusy.current || !!receipt) return;
+    mutationBusy.current = true;
     const attemptId = ++attemptRef.current;
     setIsLoading(true);
     setUpvotingId(match.id);
@@ -555,9 +565,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       await onUpvote(match.id);
       if (attemptRef.current !== attemptId) return;
       setSubmitState('upvoted');
-      closeTimerRef.current = setTimeout(() => {
-        if (attemptRef.current === attemptId) closeModal();
-      }, 2000);
+      setReceipt({ id: match.id, kind: 'supported' });
     } catch (err) {
       if (attemptRef.current !== attemptId) return;
       const upvoteError = err as { response?: { status?: unknown } };
@@ -572,6 +580,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       setError(getApiErrorMessage(err));
     } finally {
       if (attemptRef.current === attemptId) {
+        mutationBusy.current = false;
         setIsLoading(false);
         setUpvotingId(null);
       }
@@ -582,22 +591,22 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
   const duplicates = duplicateResponse?.matches || [];
   const quotaExhausted = localQuotaExhausted || (!!user && user.upvotesLeft <= 0);
 
-  return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" tabIndex={-1} className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border border-[#E6D8C3] overflow-hidden">
+  return createPortal(
+    <div className="motion-scrim fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" tabIndex={-1} className="motion-dialog bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border border-[#E6D8C3] overflow-hidden">
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-[#E6D8C3] flex items-center justify-between bg-[#F5F5F0]">
           <div>
             <h2 id="report-dialog-title" className="text-lg font-bold text-[#2D2D2D]">Report Civic Issue</h2>
             <p className="text-xs text-[#6B6B65]">
-              Step {step} of 4:{' '}
+              {receipt ? 'Confirmation' : <>Step {step} of 4:{' '}
               {step === 1
                 ? 'Add Photo'
                 : step === 2
                 ? 'Select Location'
                 : step === 3
                 ? 'Issue Details'
-                : 'Review & Submit'}
+                : 'Review & Submit'}</>}
             </p>
           </div>
           <button
@@ -614,7 +623,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
         </div>
 
         {/* Stepper Progress */}
-        <div className="px-6 py-3 bg-white border-b border-[#E6D8C3] flex justify-between">
+        {!receipt && <div className="px-6 py-3 bg-white border-b border-[#E6D8C3] flex justify-between">
           {[1, 2, 3, 4].map((s) => (
             <div key={s} className="flex items-center space-x-2 flex-1">
               <div
@@ -637,10 +646,11 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               )}
             </div>
           ))}
-        </div>
+        </div>}
 
         {/* Modal Content */}
         <div ref={contentRef} className="flex-1 min-h-0 overflow-y-auto p-6">
+        {receipt ? <SubmissionReceipt receipt={receipt} onView={() => { closeModal(); navigate(`/issue/${encodeURIComponent(receipt.id)}`); }} /> :
         <fieldset disabled={isLoading} className="border-0 p-0 m-0 min-w-0 space-y-4 disabled:opacity-100">
           {error && (
             <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-600 flex items-center space-x-2">
@@ -726,7 +736,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                       >
                         {isLoading ? (
                           <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <Loader2 className="w-4 h-4 motion-spinner" />
                             <span>Uploading...</span>
                           </>
                         ) : (
@@ -1087,13 +1097,14 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
             </div>
           )}
 
+          {submitState === 'saving' && <p className="text-sm text-[#3F654C]" role="status">Saving your report…</p>}
           {submitState === 'checking' && <p className="text-sm text-[#5D866C]" aria-live="polite">Checking for similar reports…</p>}
 
           {step === 4 && (submitState === 'duplicates' || submitState === 'upvoted') && duplicateResponse && (
-            <section className="space-y-4" aria-labelledby="duplicate-title">
+            <section className="motion-state space-y-4" aria-labelledby="duplicate-title">
               <div>
                 <h3 ref={duplicateHeadingRef} tabIndex={-1} id="duplicate-title" className="text-base font-bold text-[#2D2D2D]">{duplicateResponse.tier === 'high' ? 'This looks like a report that already exists' : 'Similar reports found nearby'}</h3>
-                <p className="text-sm text-[#6B6B65] mt-1">{duplicateResponse.tier === 'high' ? 'This matching report is very close to your location and looks like the same problem. Supporting it helps get it fixed sooner.' : 'Please check whether one of these reports describes the same problem.'}</p>
+                <p className="text-sm text-[#6B6B65] mt-1">{duplicateResponse.tier === 'high' ? 'This matching report is very close to your location and looks like the same problem. Supporting it records that the problem also matters to you.' : 'Please check whether one of these reports describes the same problem.'}</p>
                 <p className="mt-2 text-xs font-semibold text-[#5D866C]">{effectiveCategory} · {effectiveLabel}</p>
                 {submitState === 'duplicates' && getBlockMessage(duplicateResponse, quotaExhausted) && <p className="mt-2 text-sm text-[#6B6B65]" role="status">{getBlockMessage(duplicateResponse, quotaExhausted)}</p>}
               </div>
@@ -1196,12 +1207,12 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               </div>
             </div>
           )}
-        </fieldset>
+        </fieldset>}
         </div>
 
         {/* Modal Footer Controls */}
         <div className="px-6 py-4 border-t border-[#E6D8C3] bg-[#F5F5F0] flex items-center justify-between">
-          {step > 1 && submitState !== 'duplicates' && submitState !== 'upvoted' ? (
+          {!receipt && step > 1 && submitState !== 'duplicates' && submitState !== 'upvoted' ? (
             <button
               type="button"
               onClick={handleBack}
@@ -1215,7 +1226,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
             <div />
           )}
 
-          {step < 4 ? (
+          {receipt ? <button type="button" className="motion-button min-h-11 px-5 py-2 rounded-xl border border-[#C2A68C] bg-white text-[#2D2D2D] font-semibold" onClick={closeModal}>Done</button> : step < 4 ? (
             <button
               type="button"
               onClick={handleNext}
@@ -1235,14 +1246,15 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               type="button"
               onClick={handleSubmit}
               disabled={isLoading}
-              className="px-6 py-2 bg-[#5D866C] text-white rounded-lg text-sm font-semibold hover:bg-[#4E725B] transition-colors flex items-center space-x-2 disabled:opacity-50"
+              aria-busy={isLoading}
+              className="motion-button submission-button px-6 py-2 bg-[#5D866C] text-white rounded-lg text-sm font-semibold hover:bg-[#4E725B] transition-colors flex items-center space-x-2 disabled:opacity-50"
             >
-              {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>{submitState === 'checking' ? 'Checking for similar reports…' : 'Submit Issue'}</span>
+              {isLoading && <Loader2 className="w-4 h-4 motion-spinner" />}
+              <span>{isLoading ? (submitState === 'checking' ? 'Checking for similar reports…' : 'Saving report…') : 'Submit Issue'}</span>
             </button>
           )}
         </div>
       </div>
-    </div>
+    </div>, document.body
   );
 };

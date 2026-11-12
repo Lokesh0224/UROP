@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { TopNavbar } from './TopNavbar';
 import { LeftSidebar } from './LeftSidebar';
 import { MobileBottomNav } from './MobileBottomNav';
@@ -8,6 +9,7 @@ interface MainLayoutProps {
 }
 
 export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
+  const { pathname } = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -16,7 +18,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
       <LeftSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <main className="lg:ml-64 pt-14 pb-16 lg:pb-0">
-        {children}
+        <div key={pathname} className="motion-route">{children}</div>
       </main>
 
       <MobileBottomNav />

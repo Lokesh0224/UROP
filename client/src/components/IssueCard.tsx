@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ThumbsUp, MapPin, AlertTriangle, Clock, User, CheckCircle2, Navigation, Building, ExternalLink } from 'lucide-react';
+import { UpvoteButton } from './UpvoteButton';
 import { Issue, SeverityType } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
@@ -14,21 +15,9 @@ interface IssueCardProps {
 export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [isUpvoting, setIsUpvoting] = useState(false);
 
   const hasUpvoted = user ? issue.upvotedBy.some((id) => (typeof id === 'string' ? id === user.id || id === (user as any)._id : (id as any)._id === user.id || (id as any)._id === (user as any)._id)) : false;
   const isQuotaExhausted = user ? user.upvotesLeft <= 0 : false;
-
-  const handleUpvote = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (issue.isSample || hasUpvoted || isQuotaExhausted || isUpvoting || !user) return;
-    try {
-      setIsUpvoting(true);
-      await onUpvote(issue._id);
-    } finally {
-      setIsUpvoting(false);
-    }
-  };
 
   const getSeverityBadgeClass = (severity: SeverityType) => {
     switch (severity) {
@@ -60,7 +49,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
   return (
     <article
       onClick={() => navigate(`/issue/${issue._id}`)}
-      className="bg-white rounded-2xl border border-[#E6D8C3] overflow-hidden shadow-sm hover:shadow-md hover:border-[#C2A68C] transition-all duration-300 flex flex-col cursor-pointer group"
+      className="motion-card bg-white rounded-2xl border border-[#E6D8C3] overflow-hidden shadow-sm hover:shadow-md hover:border-[#C2A68C] transition-all duration-300 flex flex-col cursor-pointer group"
     >
       {issue.isSample && <p className="px-5 py-3 bg-amber-50 text-amber-900 text-sm font-semibold">Sample report · Not a resident complaint. Counts are illustrative.</p>}
       {/* Geotagged Photo Container or Header Bar */}
@@ -160,7 +149,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
         </div>
 
         {/* Card Footer: Metadata & Upvote Action */}
-        <div className="pt-3 border-t border-[#E6D8C3] flex items-center justify-between gap-3 text-xs text-[#6B6B65]">
+        <div className="pt-3 border-t border-[#E6D8C3] flex flex-wrap items-center justify-between gap-3 text-xs text-[#6B6B65]">
           {/* User & Timestamp */}
           <div className="flex items-center space-x-2">
             <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#5D866C] to-[#7A9D84] text-white flex items-center justify-center font-bold text-[10px]">
@@ -174,39 +163,8 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
             </div>
           </div>
 
-          {/* Action button */}
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={handleUpvote}
-              disabled={issue.isSample || hasUpvoted || isQuotaExhausted || isUpvoting}
-              className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 border ${
-                hasUpvoted
-                  ? 'bg-[#5D866C]/15 text-[#5D866C] border-[#5D866C]/30 cursor-default'
-                  : isQuotaExhausted
-                  ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                  : 'bg-[#5D866C] hover:bg-[#4E725B] text-white border-[#4E725B] shadow-sm active:scale-95'
-              }`}
-            >
-              {issue.isSample ? <span>Sample · read only</span> : hasUpvoted ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#5D866C]" />
-                  <span>Upvoted</span>
-                </>
-              ) : (
-                <>
-                  <ThumbsUp className={`w-3.5 h-3.5 ${isUpvoting ? 'animate-spin' : ''}`} />
-                  <span>Upvote</span>
-                </>
-              )}
-              <span
-                className={`px-1.5 py-0.2 rounded-md text-[10px] font-extrabold ${
-                  hasUpvoted ? 'bg-[#5D866C] text-white' : 'bg-white/25 text-white'
-                }`}
-              >
-                {issue.upvotes}
-              </span>
-            </button>
-          </div>
+          <UpvoteButton issueId={issue._id} count={issue.upvotes} voted={hasUpvoted}
+            readOnly={issue.isSample} quotaExhausted={isQuotaExhausted} disabled={!user} onUpvote={onUpvote} />
         </div>
       </div>
     </article>

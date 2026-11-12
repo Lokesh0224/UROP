@@ -15,7 +15,7 @@ L.Icon.Default.mergeOptions({
 });
 
 // Custom severity-based marker icons
-const createSeverityIcon = (severity: string) => {
+const createSeverityIcon = (severity: string, selected = false) => {
   const colors: Record<string, string> = {
     Critical: '#E74C3C',
     High: '#E67E22',
@@ -26,7 +26,7 @@ const createSeverityIcon = (severity: string) => {
   const color = colors[severity] || '#95A5A6';
 
   return L.divIcon({
-    className: 'custom-marker',
+    className: selected ? 'custom-marker marker-selected' : 'custom-marker',
     html: `
       <div style="
         background: ${color};
@@ -71,6 +71,7 @@ const MapRecenter: React.FC<MapRecenterProps> = ({ center, zoom }) => {
 
 interface CivicMapProps {
   issues: Issue[];
+  selectedIssueId?: string;
   center?: [number, number];
   zoom?: number;
   onMarkerClick?: (issue: Issue) => void;
@@ -81,6 +82,7 @@ interface CivicMapProps {
 
 export const CivicMap: React.FC<CivicMapProps> = ({
   issues,
+  selectedIssueId,
   center = [13.0827, 80.2707], // Chennai default
   zoom = 12,
   onMarkerClick,
@@ -122,7 +124,7 @@ export const CivicMap: React.FC<CivicMapProps> = ({
               title={`${issue.isSample ? 'Sample: ' : ''}${issue.description}`}
               alt={`${issue.isSample ? 'Sample: ' : ''}${issue.description}`}
               position={[issue.location.latitude, issue.location.longitude]}
-              icon={createSeverityIcon(issue.severity)}
+              icon={createSeverityIcon(issue.severity, issue._id === selectedIssueId)}
               eventHandlers={{
                 click: () => onMarkerClick?.(issue),
               }}
