@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
 import { Eye, EyeOff, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { getAuthDestination } from '../utils/authNavigation';
 import { useAuth } from '../context/AuthContext';
 
 type Mode = 'signin' | 'signup';
@@ -8,7 +10,13 @@ type Mode = 'signin' | 'signup';
 export const Login: React.FC = () => {
   const { loginWithGoogleToken, loginWithEmailPassword, register, isLoading } = useAuth();
 
-  const [mode, setMode] = useState<Mode>('signin');
+  const [params, setParams] = useSearchParams();
+  const mode: Mode = params.get('mode') === 'signup' ? 'signup' : 'signin';
+  const destination = getAuthDestination('?' + params.toString());
+  const setMode = (next: Mode) => {
+    setParams((current) => { current.set('mode', next); return current; }, { replace: true });
+    setError('');
+  };
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,7 +27,11 @@ export const Login: React.FC = () => {
   const handleGoogleSuccess = async (credentialResponse: any) => {
     if (credentialResponse.credential) {
       setError('');
-      await loginWithGoogleToken(credentialResponse.credential);
+      try {
+        await loginWithGoogleToken(credentialResponse.credential);
+      } catch {
+        setError('Google sign-in could not be completed. Try again or use email.');
+      }
     }
   };
 
@@ -53,16 +65,13 @@ export const Login: React.FC = () => {
   };
 
   const toggleMode = () => {
-    setMode((m) => (m === 'signin' ? 'signup' : 'signin'));
-    setError('');
-    setName('');
-    setEmail('');
-    setPassword('');
+    setMode(mode === 'signin' ? 'signup' : 'signin');
   };
 
   return (
     <div style={styles.page}>
-      <div style={styles.card}>
+      <div style={styles.card} className="auth-card">
+        <Link to="/" className="self-start text-sm text-[#3F654C] underline mb-5">Back to Civic Sense</Link>
         {/* Logo + Brand */}
         <div style={styles.brand}>
           <div style={styles.logoRing}>
@@ -77,8 +86,8 @@ export const Login: React.FC = () => {
         </h2>
         <p style={styles.subheading}>
           {mode === 'signin'
-            ? 'Sign in to continue to your account'
-            : 'Join the community and make a difference'}
+            ? (destination.includes('action=report') ? 'Sign in to start your report. You will return to the reporting form.' : destination.startsWith('/issue/') ? 'Sign in to return to this report.' : 'Sign in to browse community reports')
+            : (destination.includes('action=report') ? 'Create an account, then continue your report.' : 'Create an account to participate in your community')}
         </p>
 
         {/* Tab Toggle */}
@@ -102,7 +111,7 @@ export const Login: React.FC = () => {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} style={styles.form} noValidate>
+        <form onSubmit={handleSubmit} style={styles.form}>
           {mode === 'signup' && (
             <div style={styles.fieldGroup}>
               <label style={styles.label} htmlFor="field-name">Full Name</label>
@@ -144,6 +153,7 @@ export const Login: React.FC = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 style={{ ...styles.input, paddingRight: '44px' }}
                 autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                minLength={mode === 'signup' ? 6 : undefined}
                 required
               />
               <button
@@ -206,6 +216,8 @@ export const Login: React.FC = () => {
             text={mode === 'signup' ? 'signup_with' : 'signin_with'}
           />
         </div>
+
+        <p className="text-xs text-gray-600 mb-4">Reports and photos are visible to other signed-in residents. <Link to="/#data-visibility" className="underline text-[#3F654C]">Read data guidance</Link></p>
 
         {/* Footer toggle */}
         <p style={styles.footerText}>

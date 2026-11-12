@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Issue, LocationFilters, SeverityType } from '../types';
 import { issueAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -17,10 +18,20 @@ import { ReportIssueModal } from '../components/ReportIssueModal';
 
 export const Dashboard: React.FC = () => {
   const { user, updateUserQuota } = useAuth();
+  const [params, setParams] = useSearchParams();
   const [issues, setIssues] = useState<Issue[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const [isReportModalOpen, setIsReportModalOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (params.get('action') === 'report') setIsReportModalOpen(true);
+  }, [params]);
+
+  const closeReport = () => {
+    setIsReportModalOpen(false);
+    setParams((current) => { current.delete('action'); return current; }, { replace: true });
+  };
 
   // Filters and Sorting State
   const [filters, setFilters] = useState<LocationFilters>({
@@ -461,7 +472,7 @@ export const Dashboard: React.FC = () => {
       {/* Report Issue Modal */}
       <ReportIssueModal
         isOpen={isReportModalOpen}
-        onClose={() => setIsReportModalOpen(false)}
+        onClose={closeReport}
         onSubmit={handleCreateIssue}
         onUpvote={handleUpvoteIssue}
       />

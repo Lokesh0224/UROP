@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { loginUrl } from '../utils/authNavigation';
 import { useNavigate } from 'react-router-dom';
 import {
   ShieldAlert,
@@ -99,19 +100,19 @@ export const Landing: React.FC = () => {
             {/* Right Action Buttons */}
             <div className="hidden md:flex items-center space-x-3">
               <button
-                onClick={() => navigate('/login')}
+                onClick={() => navigate(loginUrl())}
                 className="px-4 py-2 text-sm font-semibold text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-colors"
               >
                 Login
               </button>
               <button
-                onClick={() => navigate('/login')}
+                onClick={() => navigate(loginUrl('/dashboard', 'signup'))}
                 className="px-4 py-2 text-sm font-semibold text-gray-900 bg-white hover:bg-gray-50 border border-gray-200 shadow-sm rounded-xl transition-all"
               >
                 Sign Up
               </button>
               <button
-                onClick={() => navigate('/login')}
+                onClick={() => navigate(loginUrl('/dashboard?action=report'))}
                 className="px-5 py-2.5 text-sm font-semibold text-white bg-[#5D866C] hover:bg-[#4A6E57] rounded-xl transition-all shadow-md shadow-[#5D866C]/25 flex items-center space-x-1.5 active:scale-95"
               >
                 <span>Report an Issue</span>
@@ -122,7 +123,7 @@ export const Landing: React.FC = () => {
             {/* Mobile Menu Toggle Button */}
             <div className="flex md:hidden items-center space-x-2">
               <button
-                onClick={() => navigate('/login')}
+                onClick={() => navigate(loginUrl('/dashboard?action=report'))}
                 className="px-3 py-1.5 text-xs font-bold text-white bg-[#5D866C] rounded-lg"
               >
                 Report
@@ -169,13 +170,13 @@ export const Landing: React.FC = () => {
             </div>
             <div className="pt-3 border-t border-gray-100 flex flex-col gap-2">
               <button
-                onClick={() => navigate('/login')}
+                onClick={() => navigate(loginUrl())}
                 className="w-full py-2.5 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl text-center"
               >
                 Login to Account
               </button>
               <button
-                onClick={() => navigate('/login')}
+                onClick={() => navigate(loginUrl('/dashboard?action=report'))}
                 className="w-full py-2.5 text-sm font-semibold text-white bg-[#5D866C] hover:bg-[#4A6E57] rounded-xl text-center shadow-md"
               >
                 Report an Issue
@@ -222,7 +223,7 @@ export const Landing: React.FC = () => {
               {/* Action Buttons */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
                 <button
-                  onClick={() => navigate('/login')}
+                  onClick={() => navigate(loginUrl('/dashboard?action=report'))}
                   className="group px-7 py-4 text-base font-bold text-white bg-[#5D866C] hover:bg-[#4A6E57] rounded-2xl transition-all shadow-lg shadow-[#5D866C]/25 flex items-center justify-center space-x-2 active:scale-98"
                 >
                   <span>Report an Issue</span>
@@ -471,7 +472,7 @@ export const Landing: React.FC = () => {
           {/* Large Map Visual with Complaint Cards */}
           <LargeMapInteractive
             categoryFilter={selectedIssueCategory}
-            onOpenReport={() => navigate('/login')}
+            onOpenReport={() => navigate(loginUrl())}
           />
         </div>
       </section>
@@ -493,14 +494,14 @@ export const Landing: React.FC = () => {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
             <button
-              onClick={() => navigate('/login')}
+              onClick={() => navigate(loginUrl('/dashboard?action=report'))}
               className="w-full sm:w-auto px-8 py-4 text-base font-bold text-white bg-[#5D866C] hover:bg-[#4A6E57] rounded-2xl transition-all shadow-xl shadow-[#5D866C]/25 flex items-center justify-center space-x-2 active:scale-98"
             >
               <span>Report an Issue</span>
               <ArrowRight className="w-5 h-5" />
             </button>
             <button
-              onClick={() => navigate('/login')}
+              onClick={() => navigate(loginUrl())}
               className="w-full sm:w-auto px-8 py-4 text-base font-semibold text-gray-800 bg-white hover:bg-gray-50 border border-gray-200 rounded-2xl transition-all shadow-sm"
             >
               Sign In to Civic Sense
@@ -549,7 +550,7 @@ export const Landing: React.FC = () => {
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => navigate('/login')} className="hover:text-gray-900">
+                  <button onClick={() => navigate(loginUrl('/dashboard?action=report'))} className="hover:text-gray-900">
                     Report Issue
                   </button>
                 </li>
@@ -605,7 +606,7 @@ export const Landing: React.FC = () => {
 
         {/* Central Report Action button */}
         <button
-          onClick={() => navigate('/login')}
+          onClick={() => navigate(loginUrl('/dashboard?action=report'))}
           className="flex flex-col items-center -mt-5"
         >
           <div className="w-12 h-12 rounded-full bg-[#5D866C] text-white flex items-center justify-center shadow-lg shadow-[#5D866C]/40 border-2 border-white">
@@ -628,7 +629,7 @@ export const Landing: React.FC = () => {
         </button>
 
         <button
-          onClick={() => navigate('/login')}
+          onClick={() => navigate(loginUrl())}
           className={`flex flex-col items-center gap-1 ${
             activeTab === 'profile' ? 'text-[#5D866C]' : 'text-gray-500'
           }`}

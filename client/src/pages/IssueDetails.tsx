@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   MapPin,
@@ -21,6 +21,8 @@ import { resolveImageUrl } from '../utils/image';
 export const IssueDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const supportRef = useRef<HTMLButtonElement>(null);
   const { user, updateUserQuota } = useAuth();
 
   const [issue, setIssue] = useState<Issue | null>(null);
@@ -44,6 +46,10 @@ export const IssueDetails: React.FC = () => {
 
     fetchIssue();
   }, [id]);
+
+  useEffect(() => {
+    if (issue && params.get('action') === 'support') supportRef.current?.focus();
+  }, [issue, params]);
 
   const handleUpvote = async () => {
     if (!issue || issue.isSample || isUpvoting) return;
@@ -201,6 +207,7 @@ export const IssueDetails: React.FC = () => {
             </div>
 
             <button
+              ref={supportRef}
               onClick={handleUpvote}
               disabled={issue.isSample || isUpvoting || !!isUpvotedByMe}
               className={`px-5 py-2.5 rounded-xl font-bold text-sm flex items-center space-x-2 transition-all ${

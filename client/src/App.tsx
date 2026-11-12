@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { MainLayout } from './components/layout/MainLayout';
@@ -12,6 +12,7 @@ import { Updates } from './pages/Updates';
 import { Profile } from './pages/Profile';
 import { Settings } from './pages/Settings';
 import { IssueDetails } from './pages/IssueDetails';
+import { getAuthDestination, loginUrl } from './utils/authNavigation';
 import { Loader2 } from 'lucide-react';
 
 const GOOGLE_CLIENT_ID =
@@ -20,6 +21,7 @@ const GOOGLE_CLIENT_ID =
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -32,24 +34,13 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     );
   }
 
-  return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />;
+  return isAuthenticated ? <>{children}</> : <Navigate to={loginUrl(location.pathname + location.search)} replace />;
 };
 
 const AuthRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#F5F5F0] flex flex-col items-center justify-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-[#5D866C] text-white flex items-center justify-center shadow-lg">
-          <Loader2 className="w-6 h-6 animate-spin" />
-        </div>
-        <p className="text-sm font-semibold text-[#6B6B65]">Loading Civic Sense Platform...</p>
-      </div>
-    );
-  }
-
-  return isAuthenticated ? <Navigate to="/dashboard" replace /> : <>{children}</>;
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+  return isAuthenticated ? <Navigate to={getAuthDestination(location.search)} replace /> : <>{children}</>;
 };
 
 export const App: React.FC = () => {
