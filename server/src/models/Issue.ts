@@ -18,6 +18,7 @@ export interface IIssue extends Document {
   _id: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
   photoUrl?: string;
+  isSample: boolean;
   /** Primary category (main tier) */
   category: string;
   /** Secondary label (sub-tier) */
@@ -78,6 +79,7 @@ const IssueSchema: Schema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     photoUrl: { type: String, required: false, default: '' },
+    isSample: { type: Boolean, default: false },
     /** Primary category (main tier, e.g. "Infrastructure & Roads") */
     category: { type: String, required: true, trim: true, index: true },
     /** Secondary label (sub-tier, e.g. "Potholes / Damaged roads") */

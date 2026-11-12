@@ -1,5 +1,6 @@
 import React from 'react';
 import { Bell, Search, Menu } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 interface TopNavbarProps {
@@ -43,10 +44,9 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onMenuClick }) => {
       {/* Right Section */}
       <div className="ml-auto flex items-center space-x-2">
         {/* Notifications */}
-        <button className="p-2 hover:bg-[#F5F5F0] rounded-lg transition-colors relative">
+        <Link to="/updates" aria-label="Updates and service availability" className="p-2 hover:bg-[#F5F5F0] rounded-lg transition-colors relative">
           <Bell className="w-5 h-5 text-[#6B6B65]" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#E74C3C] rounded-full"></span>
-        </button>
+        </Link>
 
         {/* User Avatar */}
         <div className="flex items-center space-x-2 ml-2">

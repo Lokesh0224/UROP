@@ -46,7 +46,7 @@ export const IssueDetails: React.FC = () => {
   }, [id]);
 
   const handleUpvote = async () => {
-    if (!issue || isUpvoting) return;
+    if (!issue || issue.isSample || isUpvoting) return;
 
     if (user && user.upvotesCountYear >= 10) {
       alert('Quota Exceeded: You have reached your maximum limit of 10 upvotes for this year.');
@@ -119,6 +119,7 @@ export const IssueDetails: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-2xl border border-[#E6D8C3] overflow-hidden shadow-sm">
+        {issue.isSample && <p className="p-4 bg-amber-50 text-amber-900 font-semibold">Sample report · Not a resident complaint. Counts are illustrative.</p>}
         {/* Photo header if available */}
         {issue.photoUrl && (
           <div className="w-full h-72 sm:h-96 bg-black relative">
@@ -195,13 +196,13 @@ export const IssueDetails: React.FC = () => {
             <div>
               <p className="text-sm font-bold text-[#2D2D2D]">Support this report</p>
               <p className="text-xs text-[#6B6B65]">
-                Higher upvoted issues receive faster attention from local municipal wards.
+                Your support records that this problem also matters to you. It does not guarantee a response.
               </p>
             </div>
 
             <button
               onClick={handleUpvote}
-              disabled={isUpvoting || !!isUpvotedByMe}
+              disabled={issue.isSample || isUpvoting || !!isUpvotedByMe}
               className={`px-5 py-2.5 rounded-xl font-bold text-sm flex items-center space-x-2 transition-all ${
                 isUpvotedByMe
                   ? 'bg-[#5D866C]/20 text-[#5D866C] border border-[#5D866C]/40 cursor-default'
@@ -209,7 +210,7 @@ export const IssueDetails: React.FC = () => {
               }`}
             >
               <TrendingUp className="w-4 h-4" />
-              <span>{isUpvotedByMe ? 'Upvoted' : 'Upvote'}</span>
+              <span>{issue.isSample ? 'Sample · read only' : isUpvotedByMe ? 'Upvoted' : 'Upvote'}</span>
               <span className="bg-white/20 px-1.5 py-0.5 rounded text-xs">
                 {issue.upvotes}
               </span>
@@ -222,13 +223,12 @@ export const IssueDetails: React.FC = () => {
             <div className="p-4 bg-white rounded-xl border border-[#E6D8C3] space-y-2">
               <div className="flex items-center space-x-2 text-[#5D866C]">
                 <Building className="w-5 h-5" />
-                <h4 className="text-sm font-bold">Assigned Authority</h4>
+                <h4 className="text-sm font-bold">Suggested department</h4>
               </div>
               <p className="text-sm font-semibold text-[#2D2D2D]">{authority.organization}</p>
               <p className="text-xs text-[#6B6B65]">{authority.department}</p>
               <div className="pt-2 border-t border-[#F5F5F0] flex justify-between text-xs">
-                <span className="text-[#9B9B95]">Standard SLA:</span>
-                <span className="font-semibold text-[#5D866C]">~{authority.slaHours} Hours</span>
+                <span className="text-[#6B6B65]">Guidance only; no dispatch or response time is confirmed.</span>
               </div>
             </div>
 

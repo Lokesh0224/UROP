@@ -136,6 +136,7 @@ export const CivicMap: React.FC<CivicMapProps> = ({
                     )}
 
                     <div className="space-y-2">
+                      {issue.isSample && <p className="font-semibold text-amber-900">Sample report · Counts are illustrative</p>}
                       <div className="flex items-center justify-between">
                         <span
                           className={`inline-flex px-2 py-1 rounded-md text-xs font-semibold text-white ${getSeverityColor(

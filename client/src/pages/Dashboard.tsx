@@ -145,7 +145,7 @@ export const Dashboard: React.FC = () => {
   };
 
   // Get user's location from most recent issue or default
-  const userLocation = issues.length > 0 ? issues[0].location.city : null;
+  const userLocation = issues.find((issue) => !issue.isSample && (issue.userId?._id === user?.id || issue.userId?._id === user?._id))?.location.city;
 
   // Calculate stats from real data
   const reportedCount = user

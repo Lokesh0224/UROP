@@ -133,6 +133,7 @@ export const MapPage: React.FC = () => {
                     </span>
                   </div>
 
+                  {issue.isSample && <p className="text-sm font-semibold text-amber-900 mb-2">Sample · Counts are illustrative</p>}
                   <p className="text-xs font-semibold text-[#2D2D2D] line-clamp-2 mb-2">
                     {issue.description}
                   </p>

@@ -77,6 +77,7 @@ export interface IssueUserSnippet {
 }
 
 export interface Issue {
+  isSample?: boolean;
   _id: string;
   userId: IssueUserSnippet;
   photoUrl?: string;

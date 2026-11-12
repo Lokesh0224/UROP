@@ -2,6 +2,11 @@ import { User } from '../models/User.js';
 import { Issue } from '../models/Issue.js';
 
 export const seedDatabase = async () => {
+  // Identify only the known demo accounts, including samples from earlier versions.
+  const demoUsers = await User.find({ googleId: { $in: ['demo_user_1001', 'demo_user_1002', 'demo_user_1003'] } }).select('_id');
+  if (demoUsers.length) {
+    await Issue.updateMany({ userId: { $in: demoUsers.map((user) => user._id) }, isSample: { $ne: true } }, { $set: { isSample: true } });
+  }
   const userCount = await User.countDocuments();
   if (userCount > 0) {
     console.log('Database already populated. Skipping initial seed.');
@@ -142,6 +147,6 @@ export const seedDatabase = async () => {
     },
   ];
 
-  await Issue.insertMany(sampleIssues);
+  await Issue.insertMany(sampleIssues.map((issue) => ({ ...issue, isSample: true })));
   console.log('Database successfully seeded with demo civic issues!');
 };

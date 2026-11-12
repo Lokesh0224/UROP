@@ -190,6 +190,10 @@ export const upvoteIssue = async (req: AuthenticatedRequest, res: Response): Pro
     }
 
     const { id } = req.params;
+    if (await Issue.exists({ _id: id, isSample: true })) {
+      res.status(400).json({ message: 'Sample reports are read-only. Support a resident report instead.' });
+      return;
+    }
 
     let foundUser = await User.findById(req.user._id);
     if (!foundUser) {
@@ -374,6 +378,7 @@ export function createCheckDuplicatesHandler(aiClient: AiClient = defaultAiClien
   // Exact category + label match, within DUPLICATE_RADIUS_METERS using $near.
   // Do NOT use $near inside countDocuments or aggregation.
   const candidates = await Issue.find({
+    isSample: { $ne: true },
     category: trimmedCategory,
     label: trimmedLabel,
     'location.coordinates': {

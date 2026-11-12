@@ -245,7 +245,7 @@ export const Landing: React.FC = () => {
 
             {/* Right Column: Hero Visual Mock Civic Map (col-span-6) */}
             <div className="lg:col-span-6 relative">
-              <HeroMockMap onMarkerClick={() => navigate('/login')} />
+              <HeroMockMap onMarkerClick={() => scrollToSection('explore')} />
             </div>
           </div>
         </div>
@@ -268,13 +268,13 @@ export const Landing: React.FC = () => {
               Don't report the same problem twice.
             </p>
             <p className="text-sm sm:text-base text-gray-600 max-w-xl mx-auto">
-              Our spatial AI clusters overlapping citizen reports instantly. Instead of 50 fragmented tickets,
-              authorities receive one high-priority verified complaint backed by collective upvotes.
+              When a nearby report describes the same problem, you can support it instead of creating another. Review suggested matches before deciding.
             </p>
           </div>
 
           {/* Duplicate Detection UI Card */}
-          <DuplicateDetectionComparison onSupport={() => navigate('/login')} />
+          <p className="text-center text-sm text-gray-600 mb-4">Illustrative comparison · These are sample reports, not actual complaints.</p>
+          <DuplicateDetectionComparison onSupport={() => scrollToSection('explore')} />
         </div>
       </section>
 
@@ -436,15 +436,11 @@ export const Landing: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 text-blue-700 border border-blue-500/20 text-xs font-bold uppercase tracking-wider">
-                <Compass className="w-3.5 h-3.5 text-blue-600" />
-                <span>Live Interactive Feed</span>
-              </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-950 tracking-tight">
-                See what's happening around you.
+                Explore example reports.
               </h2>
               <p className="text-base text-gray-600 max-w-xl">
-                Explore real-time verified issues, community upvotes, and municipal action across neighborhood zones.
+                These fictional examples show how issue categories and locations work. They are separate from reports submitted by residents.
               </p>
             </div>
 
@@ -480,41 +476,19 @@ export const Landing: React.FC = () => {
         </div>
       </section>
 
-      {/* ─── TRACKING SECTION ─── */}
-      <section className="py-20 lg:py-28 bg-white border-t border-gray-200/80">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#5D866C]">Full Lifecycle</span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-950 tracking-tight">
-              Know what happens after you report.
-            </h2>
-            <p className="text-base text-gray-600">
-              Complete transparency with stage-by-stage status tracking from citizen submission to final resolution.
-            </p>
-          </div>
-
-          <LifecycleTracker />
-        </div>
-      </section>
-
       {/* ─── FINAL CTA ─── */}
       <section className="py-20 lg:py-28 bg-[#F5F5F0] border-t border-gray-200 relative overflow-hidden">
         {/* Decorative background glow */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-[#5D866C]/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative space-y-8">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-gray-200 shadow-sm text-xs font-bold text-gray-800">
-            <Users className="w-3.5 h-3.5 text-[#5D866C]" />
-            <span>Join 15,000+ Active Citizens</span>
-          </div>
-
           <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black text-gray-950 tracking-tight leading-[1.1]">
             See a problem?<br />
             <span className="text-[#5D866C]">Make it count.</span>
           </h2>
 
           <p className="text-base sm:text-lg text-gray-600 max-w-xl mx-auto leading-relaxed">
-            Your smartphone is the most powerful civic tool you own. Report an issue in 30 seconds and let our AI handle the rest.
+            Add a clear description and location. Avoid including faces, vehicle plates, private addresses or other personal information in your photo.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
@@ -582,53 +556,22 @@ export const Landing: React.FC = () => {
               </ul>
             </div>
 
-            {/* Column 3: About & Tech */}
-            <div>
-              <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">About</h4>
-              <ul className="space-y-2.5 text-sm text-gray-600">
-                <li>
-                  <a href="#about" className="hover:text-gray-900">Our Mission</a>
-                </li>
-                <li>
-                  <a href="#about" className="hover:text-gray-900">Municipal Partners</a>
-                </li>
-                <li>
-                  <a href="#about" className="hover:text-gray-900">Open Data API</a>
-                </li>
-                <li>
-                  <a href="#about" className="hover:text-gray-900">Contact Team</a>
-                </li>
-              </ul>
-            </div>
-
-            {/* Column 4: Legal */}
-            <div>
-              <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Legal</h4>
-              <ul className="space-y-2.5 text-sm text-gray-600">
-                <li>
-                  <a href="#about" className="hover:text-gray-900">Privacy Policy</a>
-                </li>
-                <li>
-                  <a href="#about" className="hover:text-gray-900">Terms of Service</a>
-                </li>
-                <li>
-                  <a href="#about" className="hover:text-gray-900">Security</a>
-                </li>
-                <li>
-                  <a href="#about" className="hover:text-gray-900">Citizen Guidelines</a>
-                </li>
+            <div className="col-span-2">
+              <h3 className="font-bold mb-4">Before you report</h3>
+              <ul className="space-y-3 text-sm text-[#3F654C] underline">
+                <li><a href="#reporting-guidance">Reporting guidance</a></li>
+                <li><a href="#data-visibility">Photos, location and account data</a></li>
+                <li><a href="#service-limits">Service limits and help</a></li>
               </ul>
             </div>
           </div>
 
-          <div className="pt-8 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500">
-            <div>© 2026 Civic Sense Inc. All rights reserved.</div>
-            <div className="flex items-center space-x-6">
-              <span className="hover:text-gray-800 cursor-pointer">Privacy</span>
-              <span className="hover:text-gray-800 cursor-pointer">Terms</span>
-              <span className="hover:text-gray-800 cursor-pointer">Contact</span>
-            </div>
+          <div className="grid md:grid-cols-3 gap-8 text-sm text-gray-700 leading-relaxed">
+            <section id="reporting-guidance"><h3 className="font-bold text-gray-900 mb-2">Reporting guidance</h3><p>Describe the problem, choose its category and confirm its location. Review nearby matches. Support a matching report only if it describes the same problem. Do not use this service for emergencies; contact local emergency services directly.</p></section>
+            <section id="data-visibility"><h3 className="font-bold text-gray-900 mb-2">Photos, location and account data</h3><p>Your report description, location, photo, reporter name and email can be viewed by signed-in users. Uploaded photos are served through a URL that can be shared. Keep sensitive details out of reports and photos. Signing in stores a session token in this browser.</p><p className="mt-2">A published privacy policy and retention/deletion process are not provided in this version.</p></section>
+            <section id="service-limits"><h3 className="font-bold text-gray-900 mb-2">Service limits and help</h3><p>Civic Sense is a community reporting prototype. It has no verified municipal partnership, dispatch, repair status or response-time guarantee. Suggested departments are guidance, not confirmed assignments. No monitored support channel is configured in this version.</p></section>
           </div>
+          <p className="mt-8 text-sm text-gray-600">Civic Sense · Community issue reporting</p>
         </div>
       </footer>
 
@@ -704,6 +647,7 @@ const HeroMockMap: React.FC<{ onMarkerClick: () => void }> = ({ onMarkerClick })
 
   return (
     <div className="relative w-full h-[460px] sm:h-[520px] bg-[#EEF2F6] rounded-3xl border border-gray-300/80 overflow-hidden shadow-2xl shadow-gray-400/20">
+      <p className="absolute top-4 left-4 right-4 z-30 bg-white p-3 text-sm text-gray-700"><strong>Illustrative map</strong> · Sample locations, not live complaints.</p>
       {/* City Map SVG Background with Roads & Urban Blocks */}
       <svg
         className="absolute inset-0 w-full h-full"
@@ -838,95 +782,6 @@ const HeroMockMap: React.FC<{ onMarkerClick: () => void }> = ({ onMarkerClick })
         </div>
       </div>
 
-      {/* ─── FLOATING UI PRODUCT CARDS ─── */}
-      {/* 1. AI DETECTED CARD */}
-      <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-30 max-w-[260px] sm:max-w-[280px] bg-white/95 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-gray-200/80 animate-float">
-        <div className="flex items-start space-x-3">
-          <div className="w-8 h-8 rounded-xl bg-[#5D866C]/15 text-[#5D866C] flex items-center justify-center flex-shrink-0">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#5D866C]">
-                AI DETECTED
-              </span>
-              <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
-                Potential match
-              </span>
-            </div>
-            <div className="text-xs font-bold text-gray-900 truncate">
-              Pothole near Anna Nagar
-            </div>
-            <p className="text-[11px] text-gray-500 mb-2">Critical road depth (~12cm)</p>
-            <button
-              onClick={onMarkerClick}
-              className="text-[11px] font-bold text-[#5D866C] hover:text-[#4A6E57] flex items-center gap-1 group/btn"
-            >
-              <span>View Issue</span>
-              <ChevronRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. COMMUNITY SUPPORT CARD */}
-      <div className="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 z-30 bg-white/95 backdrop-blur-md rounded-2xl p-3.5 sm:p-4 shadow-xl border border-gray-200/80 animate-float-slow max-w-[270px]">
-        <div className="flex items-center space-x-3">
-          <div className="flex -space-x-2 overflow-hidden flex-shrink-0">
-            <div className="w-7 h-7 rounded-full bg-[#5D866C] text-white flex items-center justify-center text-[10px] font-bold border-2 border-white">
-              A
-            </div>
-            <div className="w-7 h-7 rounded-full bg-blue-500 text-white flex items-center justify-center text-[10px] font-bold border-2 border-white">
-              R
-            </div>
-            <div className="w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center text-[10px] font-bold border-2 border-white">
-              K
-            </div>
-          </div>
-          <div>
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500">
-              COMMUNITY SUPPORT
-            </div>
-            <div className="text-xs font-bold text-gray-900">
-              127 citizens supporting
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. SMART ROUTING CARD */}
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-30 max-w-[240px] bg-white/95 backdrop-blur-md rounded-2xl p-3.5 sm:p-4 shadow-xl border border-gray-200/80 animate-float-delayed">
-        <div className="flex items-start space-x-2.5">
-          <div className="w-7 h-7 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center flex-shrink-0">
-            <Route className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-blue-600">
-              SMART ROUTING
-            </div>
-            <div className="text-xs font-bold text-gray-900">
-              Greater Chennai Corp.
-            </div>
-            <div className="text-[11px] text-gray-500">Roads Department</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Right Map Legend Overlay */}
-      <div className="absolute bottom-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-2 rounded-xl border border-gray-200/80 shadow-md text-[10px] font-semibold text-gray-600 hidden sm:flex items-center gap-3">
-        <div className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-red-500" /> Pothole
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-amber-500" /> Garbage
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-blue-500" /> Water
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-emerald-500" /> Lighting
-        </div>
-      </div>
     </div>
   );
 };
@@ -942,8 +797,8 @@ const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onS
             <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-gray-100 text-gray-700">
               NEW REPORT
             </span>
-            <span className="text-xs text-gray-400 font-medium flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" /> Just now
+            <span className="text-xs text-gray-600 font-medium flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5" /> Sample
             </span>
           </div>
 
@@ -959,8 +814,8 @@ const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onS
 
           <div className="h-24 bg-gray-100 rounded-xl flex items-center justify-center border border-dashed border-gray-300 text-gray-400 text-xs font-medium">
             <div className="flex items-center gap-1.5">
-              <Camera className="w-4 h-4 text-gray-400" />
-              <span>Incoming citizen photo attached</span>
+              <Camera className="w-4 h-4 text-gray-600" />
+              <span>Illustrative photo placeholder</span>
             </div>
           </div>
         </div>
@@ -980,11 +835,11 @@ const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onS
         {/* Card 2: Existing Matched Issue (col-span-5) */}
         <div className="md:col-span-5 bg-[#5D866C]/5 rounded-2xl p-6 border-2 border-[#5D866C]/40 shadow-sm relative space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#5D866C] text-white">
-              EXISTING ISSUE #1042
+            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#4A6E57] text-white">
+              SAMPLE EXISTING REPORT
             </span>
-            <span className="text-xs font-semibold text-[#5D866C] flex items-center gap-1">
-              <ThumbsUp className="w-3.5 h-3.5" /> 84 Upvotes
+            <span className="text-xs font-semibold text-[#3F654C] flex items-center gap-1">
+              <ThumbsUp className="w-3.5 h-3.5" /> Example only
             </span>
           </div>
 
@@ -1006,7 +861,7 @@ const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onS
             </div>
             <div className="bg-white rounded-xl p-2.5 border border-[#5D866C]/20 text-center">
               <div className="text-[10px] font-bold text-gray-500 uppercase">Distance</div>
-              <div className="text-sm font-extrabold text-gray-900">120m AWAY</div>
+              <div className="text-sm font-extrabold text-gray-900">Nearby example</div>
             </div>
           </div>
 
@@ -1015,7 +870,7 @@ const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onS
             className="w-full py-2.5 bg-[#5D866C] hover:bg-[#4A6E57] text-white text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center space-x-2 active:scale-98"
           >
             <ThumbsUp className="w-3.5 h-3.5" />
-            <span>Support Existing Issue</span>
+            <span>Explore sample reports</span>
           </button>
         </div>
       </div>
@@ -1037,9 +892,6 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
       badgeColor: 'bg-red-100 text-red-700 border-red-200',
       markerColor: '#EF4444',
       location: 'Anna Nagar West, 6th Main Rd',
-      upvotes: 142,
-      status: 'Assigned to Ward 104',
-      time: '3 hours ago',
       x: '30%',
       y: '35%',
     },
@@ -1051,9 +903,6 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
       badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
       markerColor: '#F59E0B',
       location: 'T. Nagar, South Usman Road',
-      upvotes: 89,
-      status: 'In Progress',
-      time: '5 hours ago',
       x: '62%',
       y: '48%',
     },
@@ -1065,9 +914,6 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
       badgeColor: 'bg-blue-100 text-blue-700 border-blue-200',
       markerColor: '#3B82F6',
       location: 'Velachery Bypass Road',
-      upvotes: 215,
-      status: 'Verified',
-      time: '1 day ago',
       x: '78%',
       y: '72%',
     },
@@ -1079,9 +925,6 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
       badgeColor: 'bg-emerald-100 text-emerald-700 border-emerald-200',
       markerColor: '#10B981',
       location: 'Adyar, Sardar Patel Road',
-      upvotes: 63,
-      status: 'Scheduled Repair',
-      time: '2 days ago',
       x: '42%',
       y: '68%',
     },
@@ -1177,9 +1020,9 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
         <div className="relative z-30 p-4 sm:p-6 flex items-center justify-between">
           <div className="bg-white/95 backdrop-blur-md px-4 py-2 rounded-2xl border border-gray-200 shadow-sm flex items-center gap-2">
             <Search className="w-4 h-4 text-gray-400" />
-            <span className="text-xs font-semibold text-gray-700">Greater Chennai Metropolitan Zone</span>
+            <span className="text-xs font-semibold text-gray-700">Chennai · Illustrative layout</span>
             <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
-              Live
+              Sample
             </span>
           </div>
         </div>
@@ -1188,13 +1031,13 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
         <div className="relative z-30 p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-t from-gray-900/10 to-transparent">
           <div className="bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-gray-200 shadow-md text-xs font-semibold text-gray-700 flex items-center gap-2">
             <Flame className="w-4 h-4 text-amber-500" />
-            <span>Click any marker to inspect community telemetry</span>
+            <span>Select a sample marker to read its details</span>
           </div>
           <button
             onClick={onOpenReport}
             className="px-4 py-2 bg-gray-950 text-white text-xs font-bold rounded-xl shadow-md hover:bg-gray-800 transition-colors flex items-center gap-1.5"
           >
-            <span>Open Issue Feed</span>
+            <span>Browse resident reports</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -1207,7 +1050,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
             <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${activeIssue.badgeColor}`}>
               {activeIssue.categoryLabel}
             </span>
-            <span className="text-xs text-gray-500 font-medium">{activeIssue.time}</span>
+            <span className="text-xs text-gray-500 font-medium">Sample record</span>
           </div>
 
           <h3 className="text-xl font-bold text-gray-950 leading-snug">{activeIssue.title}</h3>
@@ -1218,27 +1061,18 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
               <span>{activeIssue.location}</span>
             </div>
             <div className="flex items-center gap-2 text-xs text-gray-600">
-              <Building2 className="w-4 h-4 text-gray-400 flex-shrink-0" />
-              <span>Status: <strong className="text-gray-900">{activeIssue.status}</strong></span>
+              <Building2 className="w-4 h-4 text-gray-600 flex-shrink-0" />
+              <span>Record type: <strong className="text-gray-900">Fictional example</strong></span>
             </div>
             <div className="flex items-center gap-2 text-xs text-gray-600">
-              <Users className="w-4 h-4 text-gray-400 flex-shrink-0" />
-              <span>Community Impact: <strong className="text-gray-900">{activeIssue.upvotes} Citizens Upvoted</strong></span>
+              <Users className="w-4 h-4 text-gray-600 flex-shrink-0" />
+              <span><strong className="text-gray-900">Not a resident-submitted complaint</strong></span>
             </div>
           </div>
 
           <hr className="border-gray-100" />
 
-          {/* Mini Progress Bar for this issue */}
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-[11px] font-bold">
-              <span className="text-gray-500 uppercase">Resolution Progress</span>
-              <span className="text-[#5D866C]">70% Complete</span>
-            </div>
-            <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-              <div className="w-[70%] h-full bg-[#5D866C] rounded-full" />
-            </div>
-          </div>
+          <p className="text-sm text-gray-600">Illustrative record only. No municipal status or repair progress is available for this sample.</p>
         </div>
 
         <div className="pt-4 space-y-2">
@@ -1247,84 +1081,15 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
             className="w-full py-3 bg-[#5D866C] hover:bg-[#4A6E57] text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-[#5D866C]/20 flex items-center justify-center space-x-2"
           >
             <ThumbsUp className="w-3.5 h-3.5" />
-            <span>Upvote ({activeIssue.upvotes})</span>
+            <span>Browse reports to support</span>
           </button>
           <button
             onClick={onOpenReport}
             className="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold rounded-xl transition-colors text-center"
           >
-            View Full Complaint Dossier
+            Browse resident reports
           </button>
         </div>
-      </div>
-    </div>
-  );
-};
-
-/* ─── LIFECYCLE TRACKER COMPONENT ─── */
-const LifecycleTracker: React.FC = () => {
-  const steps = [
-    {
-      name: 'Reported',
-      desc: 'Citizen captures photo & coordinates',
-      status: 'complete',
-      actor: 'Citizen App',
-    },
-    {
-      name: 'Verified',
-      desc: 'AI detects severity & checks duplicate',
-      status: 'complete',
-      actor: 'Vision Engine',
-    },
-    {
-      name: 'Assigned',
-      desc: 'Dispatched to responsible zone authority',
-      status: 'complete',
-      actor: 'Routing Gateway',
-    },
-    {
-      name: 'In Progress',
-      desc: 'Field engineering crew deployed',
-      status: 'active',
-      actor: 'Municipal Team',
-    },
-    {
-      name: 'Resolved',
-      desc: 'Verified fix & community closed',
-      status: 'pending',
-      actor: 'Citizen Verified',
-    },
-  ];
-
-  return (
-    <div className="bg-[#FBFBF9] rounded-3xl p-6 sm:p-10 border border-gray-200/90 shadow-sm">
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-6 relative">
-        {steps.map((step, idx) => (
-          <div key={idx} className="relative flex flex-col items-center text-center space-y-3">
-            {/* Step Icon */}
-            <div
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-sm transition-all shadow-sm ${
-                step.status === 'complete'
-                  ? 'bg-[#5D866C] text-white'
-                  : step.status === 'active'
-                  ? 'bg-blue-600 text-white ring-4 ring-blue-100 animate-pulse'
-                  : 'bg-gray-200 text-gray-400'
-              }`}
-            >
-              {step.status === 'complete' ? (
-                <Check className="w-6 h-6" strokeWidth={2.6} />
-              ) : (
-                <span>0{idx + 1}</span>
-              )}
-            </div>
-
-            <div>
-              <h4 className="text-base font-bold text-gray-950">{step.name}</h4>
-              <span className="text-[11px] font-semibold text-[#5D866C]">{step.actor}</span>
-              <p className="text-xs text-gray-500 mt-1">{step.desc}</p>
-            </div>
-          </div>
-        ))}
       </div>
     </div>
   );

@@ -617,7 +617,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                   Photo Evidence
                 </label>
                 <p className="text-xs text-[#6B6B65] mb-3">
-                  Take a photo showing the problem to help authorities understand the severity.
+                  Add a photo to help other residents understand the problem. Avoid personal details.
                 </p>
 
                 {/* Camera View */}
@@ -758,7 +758,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                   <div className="mt-4 p-4 bg-[#F5F5F0] rounded-lg text-center">
                     <ImageIcon className="w-8 h-8 text-[#9B9B95] mx-auto mb-2" />
                     <p className="text-xs text-[#6B6B65]">
-                      Photo evidence helps authorities prioritize and resolve issues faster.
+                      A photo can help other residents understand the problem. Avoid including personal information.
                       You can skip this step if needed.
                     </p>
                   </div>
@@ -1027,15 +1027,15 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 </div>
               </div>
 
-              {/* ── Responsible Authority Live Preview ───────────────────── */}
+              {/* ── Suggested department Live Preview ───────────────────── */}
               {description && (
                 <div className="p-3 bg-[#5D866C]/10 border border-[#5D866C]/30 rounded-xl space-y-1">
                   <div className="flex items-center space-x-2 text-[#5D866C] font-semibold text-xs">
-                    <span>Auto-routed Authority</span>
+                    <span>Suggested department · not dispatched</span>
                   </div>
                   <p className="text-xs font-bold text-[#2D2D2D]">{authority.organization}</p>
                   <p className="text-xs text-[#6B6B65]">
-                    {authority.department} • Expected SLA: ~{authority.slaHours}h
+                    {authority.department} · No response time is confirmed.
                   </p>
                 </div>
               )}
@@ -1145,7 +1145,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 </div>
 
                 <div className="text-xs pt-2 border-t border-[#E6D8C3]">
-                  <span className="font-semibold text-[#6B6B65]">Responsible Authority:</span>
+                  <span className="font-semibold text-[#6B6B65]">Suggested department:</span>
                   <p className="font-bold text-[#5D866C]">{authority.organization}</p>
                   <p className="text-[#6B6B65]">{authority.department}</p>
                 </div>

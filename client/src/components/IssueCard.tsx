@@ -21,7 +21,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
 
   const handleUpvote = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (hasUpvoted || isQuotaExhausted || isUpvoting || !user) return;
+    if (issue.isSample || hasUpvoted || isQuotaExhausted || isUpvoting || !user) return;
     try {
       setIsUpvoting(true);
       await onUpvote(issue._id);
@@ -62,6 +62,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
       onClick={() => navigate(`/issue/${issue._id}`)}
       className="bg-white rounded-2xl border border-[#E6D8C3] overflow-hidden shadow-sm hover:shadow-md hover:border-[#C2A68C] transition-all duration-300 flex flex-col cursor-pointer group"
     >
+      {issue.isSample && <p className="px-5 py-3 bg-amber-50 text-amber-900 text-sm font-semibold">Sample report · Not a resident complaint. Counts are illustrative.</p>}
       {/* Geotagged Photo Container or Header Bar */}
       {issue.photoUrl ? (
         <div className="relative h-56 sm:h-64 w-full overflow-hidden bg-black/5">
@@ -154,7 +155,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
           {/* Assigned Municipal Authority Snippet */}
           <div className="flex items-center space-x-1.5 text-xs text-[#6B6B65] bg-[#F5F5F0] px-2.5 py-1.5 rounded-lg border border-[#E6D8C3]/50">
             <Building className="w-3.5 h-3.5 text-[#5D866C] shrink-0" />
-            <span className="font-medium truncate">{authority.organization}</span>
+            <span className="font-medium truncate">Suggested: {authority.organization} (not assigned)</span>
           </div>
         </div>
 
@@ -177,7 +178,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
           <div className="flex items-center space-x-2">
             <button
               onClick={handleUpvote}
-              disabled={hasUpvoted || isQuotaExhausted || isUpvoting}
+              disabled={issue.isSample || hasUpvoted || isQuotaExhausted || isUpvoting}
               className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 border ${
                 hasUpvoted
                   ? 'bg-[#5D866C]/15 text-[#5D866C] border-[#5D866C]/30 cursor-default'
@@ -186,7 +187,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
                   : 'bg-[#5D866C] hover:bg-[#4E725B] text-white border-[#4E725B] shadow-sm active:scale-95'
               }`}
             >
-              {hasUpvoted ? (
+              {issue.isSample ? <span>Sample · read only</span> : hasUpvoted ? (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#5D866C]" />
                   <span>Upvoted</span>
