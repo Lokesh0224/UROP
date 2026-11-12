@@ -129,4 +129,7 @@ section[id], main[id] { scroll-margin-top: 100px; }
   *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
 
+@media (max-width: 767px) {
+  .mobile-actions { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+}
 .auth-card input::placeholder { color: #6B7280; opacity: 1; }

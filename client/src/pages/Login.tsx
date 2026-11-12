@@ -214,7 +214,7 @@ export const Login: React.FC = () => {
             theme="outline"
             shape="rectangular"
             size="large"
-            width="320"
+            width="240"
             text={mode === 'signup' ? 'signup_with' : 'signin_with'}
           />
         </div>
@@ -254,7 +254,7 @@ const styles: Record<string, React.CSSProperties> = {
     backgroundColor: '#FFFFFF',
     borderRadius: '16px',
     boxShadow: '0 1px 3px rgba(0,0,0,0.06), 0 8px 32px rgba(0,0,0,0.08)',
-    padding: '40px 36px 32px',
+    padding: '32px 20px',
     width: '100%',
     maxWidth: '400px',
     display: 'flex',
@@ -346,7 +346,7 @@ const styles: Record<string, React.CSSProperties> = {
   input: {
     width: '100%',
     padding: '10px 14px',
-    fontSize: '14px',
+    fontSize: '16px',
     border: '1.5px solid #E5E7EB',
     borderRadius: '8px',
     color: '#111827',

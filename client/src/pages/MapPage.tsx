@@ -57,7 +57,7 @@ export const MapPage: React.FC = () => {
   };
 
   return (
-    <div className="h-[calc(100vh-3.5rem)] flex flex-col md:flex-row overflow-hidden">
+    <div className="h-[calc(100dvh-7.5rem)] lg:h-[calc(100dvh-3.5rem)] flex flex-col md:flex-row overflow-hidden">
       {/* Left Sidebar List */}
       <div className="w-full md:w-96 bg-white border-r border-[#E6D8C3] flex flex-col h-1/2 md:h-full z-10 shadow-lg">
         {/* Filters Header */}
@@ -174,7 +174,7 @@ export const MapPage: React.FC = () => {
             </div>
             <button
               onClick={() => navigate(`/issue/${selectedIssue._id}`)}
-              className="px-3 py-1.5 bg-[#5D866C] text-white rounded-lg text-xs font-semibold hover:bg-[#4E725B] flex items-center space-x-1 flex-shrink-0"
+              className="min-h-11 px-3 py-2 bg-[#5D866C] text-white rounded-lg text-xs font-semibold hover:bg-[#4E725B] flex items-center space-x-1 flex-shrink-0"
             >
               <span>View</span>
               <ExternalLink className="w-3 h-3" />

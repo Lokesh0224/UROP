@@ -36,7 +36,6 @@ export const Landing: React.FC = () => {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedIssueCategory, setSelectedIssueCategory] = useState<string>('all');
-  const [activeTab, setActiveTab] = useState<string>('home');
 
   const scrollToSection = (id: string) => {
     setMobileMenuOpen(false);
@@ -47,7 +46,7 @@ export const Landing: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#111827] font-sans selection:bg-[#5D866C]/20 selection:text-[#2C3E35]">
+    <div className="landing-page min-h-screen bg-[#FAFAFA] text-[#111827] font-sans selection:bg-[#5D866C]/20 selection:text-[#2C3E35]">
       <a href="#main-content" className="skip-link">Skip to content</a>
       {/* ─── NAVBAR ─── */}
       <nav className="sticky top-0 z-50 bg-[#FAFAFA]/90 backdrop-blur-xl border-b border-gray-200/80 transition-all">
@@ -123,7 +122,7 @@ export const Landing: React.FC = () => {
             <div className="flex md:hidden items-center space-x-2">
               <button
                 onClick={() => navigate(loginUrl('/dashboard?action=report'))}
-                className="px-3 py-1.5 text-xs font-bold text-white bg-[#4A6E57] rounded-lg"
+                className="min-h-11 px-3 py-2 text-sm font-bold text-white bg-[#4A6E57] rounded-lg"
               >
                 Report
               </button>
@@ -255,7 +254,7 @@ export const Landing: React.FC = () => {
       </section>
 
       {/* ─── NEXT SECTION: ONE PROBLEM / DUPLICATE DETECTION ─── */}
-      <section className="py-20 lg:py-28 bg-white border-y border-gray-200/80 relative">
+      <section className="py-12 lg:py-20 bg-white border-y border-gray-200/80 relative">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto space-y-4 mb-14">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-800 border border-amber-500/20 text-xs font-bold uppercase tracking-wider">
@@ -282,7 +281,7 @@ export const Landing: React.FC = () => {
       </section>
 
       {/* ─── HOW IT WORKS ─── */}
-      <section id="how-it-works" className="py-20 lg:py-28 bg-[#FBFBF9] relative">
+      <section id="how-it-works" className="py-12 lg:py-20 bg-[#FBFBF9] relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
             <span className="text-xs font-bold uppercase tracking-widest text-[#5D866C]">Process</span>
@@ -339,7 +338,7 @@ export const Landing: React.FC = () => {
             ].map((step) => (
               <div
                 key={step.num}
-                className="bg-white rounded-3xl p-6 lg:p-7 border border-gray-200/90 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group"
+                className="bg-white rounded-2xl p-6 lg:p-7 border border-gray-200/90 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group"
               >
                 <div>
                   <div className="flex items-center justify-between mb-6">
@@ -435,7 +434,7 @@ export const Landing: React.FC = () => {
       </section>
 
       {/* ─── MAP SECTION ─── */}
-      <section id="explore" className="py-20 lg:py-28 bg-[#FBFBF9] border-t border-gray-200/80 relative">
+      <section id="explore" className="py-12 lg:py-20 bg-[#FBFBF9] border-t border-gray-200/80 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
             <div className="space-y-3">
@@ -461,7 +460,7 @@ export const Landing: React.FC = () => {
                   onClick={() => setSelectedIssueCategory(cat.key)}
                   aria-pressed={selectedIssueCategory === cat.key}
                   aria-controls="sample-map"
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                  className={`min-h-11 px-3 py-2 rounded-xl text-sm font-semibold transition-all ${
                     selectedIssueCategory === cat.key
                       ? 'bg-gray-900 text-white shadow-sm'
                       : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
@@ -482,7 +481,7 @@ export const Landing: React.FC = () => {
       </section>
 
       {/* ─── FINAL CTA ─── */}
-      <section className="py-20 lg:py-28 bg-[#F5F5F0] border-t border-gray-200 relative overflow-hidden">
+      <section className="py-12 lg:py-20 bg-[#F5F5F0] border-t border-gray-200 relative overflow-hidden">
         {/* Decorative background glow */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-[#5D866C]/15 rounded-full blur-3xl pointer-events-none" />
 
@@ -581,68 +580,11 @@ export const Landing: React.FC = () => {
         </div>
       </footer>
 
-      {/* ─── MOBILE BOTTOM BAR ─── */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl border-t border-gray-200 py-2 px-4 flex items-center justify-around shadow-2xl">
-        <button
-          onClick={() => {
-            setActiveTab('home');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          className={`flex flex-col items-center gap-1 ${
-            activeTab === 'home' ? 'text-[#5D866C]' : 'text-gray-500'
-          }`}
-        >
-          <Compass className="w-5 h-5" />
-          <span className="text-[10px] font-bold">Home</span>
-        </button>
-
-        <button
-          onClick={() => {
-            setActiveTab('map');
-            scrollToSection('explore');
-          }}
-          className={`flex flex-col items-center gap-1 ${
-            activeTab === 'map' ? 'text-[#5D866C]' : 'text-gray-500'
-          }`}
-        >
-          <MapPin className="w-5 h-5" />
-          <span className="text-[10px] font-bold">Map</span>
-        </button>
-
-        {/* Central Report Action button */}
-        <button
-          onClick={() => navigate(loginUrl('/dashboard?action=report'))}
-          className="flex flex-col items-center -mt-5"
-        >
-          <div className="w-12 h-12 rounded-full bg-[#5D866C] text-white flex items-center justify-center shadow-lg shadow-[#5D866C]/40 border-2 border-white">
-            <Camera className="w-6 h-6" />
-          </div>
-          <span className="text-[10px] font-bold text-gray-900 mt-0.5">Report</span>
-        </button>
-
-        <button
-          onClick={() => {
-            setActiveTab('updates');
-            scrollToSection('how-it-works');
-          }}
-          className={`flex flex-col items-center gap-1 ${
-            activeTab === 'updates' ? 'text-[#5D866C]' : 'text-gray-500'
-          }`}
-        >
-          <Bell className="w-5 h-5" />
-          <span className="text-[10px] font-bold">Updates</span>
-        </button>
-
-        <button
-          onClick={() => navigate(loginUrl())}
-          className={`flex flex-col items-center gap-1 ${
-            activeTab === 'profile' ? 'text-[#5D866C]' : 'text-gray-500'
-          }`}
-        >
-          <User className="w-5 h-5" />
-          <span className="text-[10px] font-bold">Profile</span>
-        </button>
-      </div>
+      <nav aria-label="Mobile quick actions" className="mobile-actions md:hidden bg-white border-t border-gray-200 px-4 pt-2 flex items-center justify-between gap-3">
+        <a href="#explore" className="min-h-11 flex items-center text-sm font-semibold text-[#3F654C]">Sample map</a>
+        <button onClick={() => navigate(loginUrl('/dashboard?action=report'))} className="min-h-11 px-5 rounded-xl bg-[#4A6E57] text-white font-semibold">Report an Issue</button>
+        <button onClick={() => navigate(loginUrl())} className="min-h-11 text-sm font-semibold text-[#3F654C]">Sign in</button>
+      </nav>
     </div>
   );
 };
@@ -652,8 +594,9 @@ const HeroMockMap: React.FC<{ onMarkerClick: () => void }> = ({ onMarkerClick })
   const [activeMarker, setActiveMarker] = useState<number>(1);
 
   return (
-    <div className="relative w-full h-[460px] sm:h-[520px] bg-[#EEF2F6] rounded-3xl border border-gray-300/80 overflow-hidden shadow-2xl shadow-gray-400/20">
-      <p className="absolute top-4 left-4 right-4 z-30 bg-white p-3 text-sm text-gray-700"><strong>Illustrative map</strong> · Sample locations, not live complaints.</p>
+    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+      <p className="p-4 text-sm text-gray-700"><strong>Illustrative map</strong> · Sample locations, not live complaints.</p>
+      <div className="relative w-full h-[300px] sm:h-[380px] bg-[#EEF2F6]">
       {/* City Map SVG Background with Roads & Urban Blocks */}
       <svg
         className="absolute inset-0 w-full h-full"
@@ -784,7 +727,8 @@ const HeroMockMap: React.FC<{ onMarkerClick: () => void }> = ({ onMarkerClick })
         </div>
       </button>
 
-      <div className="absolute bottom-4 left-4 right-4 p-4 bg-white" aria-live="polite">
+      </div>
+      <div className="p-4 bg-white" aria-live="polite">
         <p className="font-semibold text-gray-900">{['Road pothole', 'Uncollected waste', 'Water leak', 'Streetlight out'][activeMarker - 1]} · Sample</p>
         <button onClick={onMarkerClick} className="min-h-11 text-sm font-semibold text-[#3F654C] underline">Explore sample reports</button>
       </div>
@@ -796,7 +740,7 @@ const HeroMockMap: React.FC<{ onMarkerClick: () => void }> = ({ onMarkerClick })
 /* ─── DUPLICATE DETECTION COMPARISON COMPONENT ─── */
 const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onSupport }) => {
   return (
-    <div className="max-w-4xl mx-auto bg-gradient-to-b from-gray-50 to-white rounded-3xl border border-gray-200/90 shadow-xl overflow-hidden p-6 sm:p-10">
+    <div className="max-w-4xl mx-auto bg-gradient-to-b from-gray-50 to-white rounded-2xl border border-gray-200/90 shadow-xl overflow-hidden p-6 sm:p-10">
       <div className="grid md:grid-cols-11 gap-6 items-center">
         {/* Card 1: New Report (col-span-5) */}
         <div className="md:col-span-5 bg-white rounded-2xl p-6 border border-gray-200 shadow-sm relative space-y-4">
@@ -943,7 +887,19 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
   return (
     <div id="sample-map" className="grid lg:grid-cols-12 gap-8 items-stretch">
       {/* Big Map Canvas (col-span-8) */}
-      <div className="lg:col-span-8 bg-[#EEF2F6] rounded-3xl border border-gray-300/80 min-h-[460px] sm:min-h-[520px] relative overflow-hidden shadow-lg flex flex-col justify-between">
+      <div className="lg:col-span-8 bg-white rounded-2xl border border-gray-200 overflow-hidden flex flex-col">
+      {/* Top Floating Map Search / Location Bar */}
+        <div className="p-4 flex items-center justify-between">
+          <div className="flex flex-wrap items-center gap-2 text-gray-700">
+            <Search className="w-4 h-4 text-gray-600" />
+            <span className="text-xs font-semibold text-gray-700">Chennai · Illustrative layout</span>
+            <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
+              Sample
+            </span>
+          </div>
+        </div>
+
+        <div className="relative h-[340px] sm:h-[420px] bg-[#EEF2F6]">
         {/* Rich Map Vector Layout */}
         <svg
           className="absolute inset-0 w-full h-full"
@@ -1012,7 +968,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
                   <MapPin className="w-4 h-4" />
                 </div>
                 <div
-                  className={`mt-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-bold shadow-md whitespace-nowrap transition-all ${
+                  className={`mt-1.5 px-2 py-1 rounded-lg text-xs font-semibold max-w-[110px] sm:max-w-[180px] leading-snug transition-all ${
                     isSelected ? 'bg-gray-950 text-white' : 'bg-white/90 text-gray-800'
                   }`}
                 >
@@ -1023,20 +979,10 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
           );
         })}
 
-        {/* Top Floating Map Search / Location Bar */}
-        <div className="relative z-30 p-4 sm:p-6 flex items-center justify-between">
-          <div className="bg-white/95 backdrop-blur-md px-4 py-2 rounded-2xl border border-gray-200 shadow-sm flex items-center gap-2">
-            <Search className="w-4 h-4 text-gray-400" />
-            <span className="text-xs font-semibold text-gray-700">Chennai · Illustrative layout</span>
-            <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
-              Sample
-            </span>
           </div>
-        </div>
-
         {/* Bottom Floating Map Summary Footer */}
-        <div className="relative z-30 p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-t from-gray-900/10 to-transparent">
-          <div className="bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-gray-200 shadow-md text-xs font-semibold text-gray-700 flex items-center gap-2">
+        <div className="p-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-200">
+          <div className="text-sm text-gray-700 flex items-center gap-2">
             <Flame className="w-4 h-4 text-amber-500" />
             <span>Select a sample marker to read its details</span>
           </div>
@@ -1051,7 +997,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
       </div>
 
       {/* Side Complaint Detail Card (col-span-4) */}
-      {activeIssue ? <div id="sample-details" role="region" aria-label="Selected sample report" aria-live="polite" className="lg:col-span-4 bg-white rounded-3xl p-6 sm:p-7 border border-gray-200/90 shadow-md flex flex-col justify-between space-y-6">
+      {activeIssue ? <div id="sample-details" role="region" aria-label="Selected sample report" aria-live="polite" className="lg:col-span-4 bg-white rounded-2xl p-6 sm:p-7 border border-gray-200/90 shadow-md flex flex-col justify-between space-y-6">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${activeIssue.badgeColor}`}>
