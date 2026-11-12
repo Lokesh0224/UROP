@@ -118,6 +118,9 @@ export const CivicMap: React.FC<CivicMapProps> = ({
           .map((issue) => (
             <Marker
               key={issue._id}
+              keyboard={true}
+              title={`${issue.isSample ? 'Sample: ' : ''}${issue.description}`}
+              alt={`${issue.isSample ? 'Sample: ' : ''}${issue.description}`}
               position={[issue.location.latitude, issue.location.longitude]}
               icon={createSeverityIcon(issue.severity)}
               eventHandlers={{

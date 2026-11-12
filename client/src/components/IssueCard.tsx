@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ThumbsUp, MapPin, AlertTriangle, Clock, User, CheckCircle2, Navigation, Building, ExternalLink } from 'lucide-react';
 import { Issue, SeverityType } from '../types';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { getResponsibleAuthority } from '../utils/authority';
 import { resolveImageUrl } from '../utils/image';
 
@@ -148,9 +148,9 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
           </div>
 
           {/* Description */}
-          <p className="text-[#2D2D2D] text-sm sm:text-base leading-relaxed line-clamp-3">
-            {issue.description}
-          </p>
+          <h3 className="text-[#2D2D2D] text-sm sm:text-base leading-relaxed line-clamp-3">
+            <Link to={`/issue/${issue._id}`} onClick={(event) => event.stopPropagation()} className="hover:underline">{issue.description}</Link>
+          </h3>
 
           {/* Assigned Municipal Authority Snippet */}
           <div className="flex items-center space-x-1.5 text-xs text-[#6B6B65] bg-[#F5F5F0] px-2.5 py-1.5 rounded-lg border border-[#E6D8C3]/50">

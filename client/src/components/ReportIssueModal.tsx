@@ -45,6 +45,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 }) => {
   const { user } = useAuth();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
 
@@ -88,6 +89,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
   const closeCalledRef = useRef(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const duplicateHeadingRef = useRef<HTMLHeadingElement>(null);
   const clearCloseTimer = () => {
     if (closeTimerRef.current) {
@@ -144,6 +146,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
     if (isOpen) {
       closeCalledRef.current = false;
       setStep(1);
+      setLocationConfirmed(false);
       setPhotoUrl('');
       setPhotoFile(null);
       setCapturedImage(null);
@@ -199,6 +202,41 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       stopCamera(true);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const controls = () => Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]'
+    ) ?? []).filter((element) => element.getClientRects().length > 0);
+    controls()[0]?.focus();
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        stopCamera();
+        closeModal();
+      }
+      if (event.key === 'Tab') {
+        const items = controls();
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (!first) { event.preventDefault(); dialogRef.current?.focus(); return; }
+        if (event.shiftKey && (document.activeElement === first || !dialogRef.current?.contains(document.activeElement))) {
+          event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !dialogRef.current?.contains(document.activeElement))) {
+          event.preventDefault(); first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('keydown', handleKey);
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -350,6 +388,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
   const handleLocationChange = async (lat: number, lng: number) => {
     invalidateAttempt();
     setIsGeocoding(true);
+    setLocationConfirmed(true);
     setLocation((prev) => ({ ...prev, latitude: lat, longitude: lng }));
 
     try {
@@ -398,7 +437,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
     if (step === 1) {
       setStep(2);
     } else if (step === 2) {
-      if (!location.latitude || !location.longitude) {
+      if (!locationConfirmed) {
         setError('Please select a valid location on the map');
         return;
       }
@@ -545,11 +584,11 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border border-[#E6D8C3] overflow-hidden">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" tabIndex={-1} className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border border-[#E6D8C3] overflow-hidden">
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-[#E6D8C3] flex items-center justify-between bg-[#F5F5F0]">
           <div>
-            <h2 className="text-lg font-bold text-[#2D2D2D]">Report Civic Issue</h2>
+            <h2 id="report-dialog-title" className="text-lg font-bold text-[#2D2D2D]">Report Civic Issue</h2>
             <p className="text-xs text-[#6B6B65]">
               Step {step} of 4:{' '}
               {step === 1
@@ -563,6 +602,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
           </div>
           <button
             type="button"
+            aria-label="Close report form"
             onClick={() => {
               stopCamera();
               closeModal();
@@ -603,7 +643,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
         <div ref={contentRef} className="flex-1 min-h-0 overflow-y-auto p-6">
         <fieldset disabled={isLoading} className="border-0 p-0 m-0 min-w-0 space-y-4 disabled:opacity-100">
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-600 flex items-center space-x-2">
+            <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-600 flex items-center space-x-2">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
@@ -775,12 +815,12 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                   Pinpoint Location on Map
                 </label>
                 <p className="text-xs text-[#6B6B65] mb-2">
-                  Click on the map or use GPS to set the exact spot where the issue exists.
+                  Choose the exact spot with the map, its center control or coordinates.
                 </p>
 
                 <LocationPicker
                   initialPosition={
-                    location.latitude && location.longitude
+                    locationConfirmed
                       ? [location.latitude, location.longitude]
                       : undefined
                   }
@@ -799,10 +839,10 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               {/* 5-Level Hierarchy Form */}
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#2D2D2D] mb-1">
+                  <label htmlFor="report-location-locality" className="block text-xs font-semibold text-[#2D2D2D] mb-1">
                     Locality / Street *
                   </label>
-                  <input
+                  <input id="report-location-locality"
                     type="text"
                     value={location.locality}
                     onChange={(e) => { invalidateAttempt(); setLocation((prev) => ({ ...prev, locality: e.target.value })); }}
@@ -812,10 +852,10 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#2D2D2D] mb-1">
+                  <label htmlFor="report-location-city" className="block text-xs font-semibold text-[#2D2D2D] mb-1">
                     City / Town *
                   </label>
-                  <input
+                  <input id="report-location-city"
                     type="text"
                     value={location.city}
                     onChange={(e) => { invalidateAttempt(); setLocation((prev) => ({ ...prev, city: e.target.value })); }}
@@ -824,10 +864,10 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#2D2D2D] mb-1">
+                  <label htmlFor="report-location-district" className="block text-xs font-semibold text-[#2D2D2D] mb-1">
                     District *
                   </label>
-                  <input
+                  <input id="report-location-district"
                     type="text"
                     value={location.district}
                     onChange={(e) => { invalidateAttempt(); setLocation((prev) => ({ ...prev, district: e.target.value })); }}
@@ -836,10 +876,10 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#2D2D2D] mb-1">
+                  <label htmlFor="report-location-state" className="block text-xs font-semibold text-[#2D2D2D] mb-1">
                     State *
                   </label>
-                  <input
+                  <input id="report-location-state"
                     type="text"
                     value={location.state}
                     onChange={(e) => { invalidateAttempt(); setLocation((prev) => ({ ...prev, state: e.target.value })); }}
@@ -856,14 +896,14 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
               {/* ── Primary Category Dropdown ─────────────────────────────── */}
               <div>
-                <label className="flex items-center gap-1.5 text-sm font-semibold text-[#2D2D2D] mb-1">
+                <label htmlFor="report-selectedCategory" className="flex items-center gap-1.5 text-sm font-semibold text-[#2D2D2D] mb-1">
                   <Layers className="w-4 h-4 text-[#5D866C]" />
                   Main Category *
                 </label>
                 <p className="text-xs text-[#6B6B65] mb-2">
                   Select the primary type of civic issue you're reporting.
                 </p>
-                <select
+                <select id="report-selectedCategory"
                   value={selectedCategory}
                   onChange={(e) => {
                     invalidateAttempt();
@@ -886,6 +926,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 {selectedCategory === 'Other' && (
                   <input
                     type="text"
+                    aria-label="Custom category"
                     value={customCategory}
                     onChange={(e) => { invalidateAttempt(); setCustomCategory(e.target.value); }}
                     placeholder="Describe the category…"
@@ -896,14 +937,14 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
               {/* ── Secondary Label Dropdown ──────────────────────────────── */}
               <div>
-                <label className="flex items-center gap-1.5 text-sm font-semibold text-[#2D2D2D] mb-1">
+                <label htmlFor="report-selectedLabel" className="flex items-center gap-1.5 text-sm font-semibold text-[#2D2D2D] mb-1">
                   <Tag className="w-4 h-4 text-[#5D866C]" />
                   Sub-Label *
                 </label>
                 <p className="text-xs text-[#6B6B65] mb-2">
                   Pick the specific problem type within the selected category.
                 </p>
-                <select
+                <select id="report-selectedLabel"
                   value={selectedLabel}
                   disabled={!selectedCategory}
                   onChange={(e) => {
@@ -926,6 +967,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 {selectedLabel === 'Other' && (
                   <input
                     type="text"
+                    aria-label="Specific problem"
                     value={customLabel}
                     onChange={(e) => { invalidateAttempt(); setCustomLabel(e.target.value); }}
                     placeholder="Describe the specific problem…"
@@ -936,13 +978,13 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
               {/* ── Description ──────────────────────────────────────────── */}
               <div>
-                <label className="block text-sm font-semibold text-[#2D2D2D] mb-1">
+                <label htmlFor="report-description" className="block text-sm font-semibold text-[#2D2D2D] mb-1">
                   Description *
                 </label>
                 <p className="text-xs text-[#6B6B65] mb-2">
                   Describe the issue, its severity, and any nearby landmarks.
                 </p>
-                <textarea
+                <textarea id="report-description"
                   rows={4}
                   value={description}
                   onChange={(e) => { invalidateAttempt(); setDescription(e.target.value); }}
@@ -965,7 +1007,8 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                     <button
                       key={lvl}
                       type="button"
-                      onClick={() => setSeverity(lvl)}
+                      aria-pressed={severity === lvl}
+                        onClick={() => setSeverity(lvl)}
                       className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-all ${
                         severity === lvl
                           ? lvl === 'High'
@@ -1006,6 +1049,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                       <button
                         key={lvl}
                         type="button"
+                        aria-pressed={severity === lvl}
                         onClick={() => setSeverity(lvl)}
                         title={desc}
                         className={`group relative py-3 px-3 rounded-lg text-center font-semibold border transition-all ${

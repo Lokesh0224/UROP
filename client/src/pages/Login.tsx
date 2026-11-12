@@ -94,6 +94,7 @@ export const Login: React.FC = () => {
         <div style={styles.tabs}>
           <button
             id="tab-signin"
+            aria-pressed={mode === 'signin'}
             style={{ ...styles.tab, ...(mode === 'signin' ? styles.tabActive : {}) }}
             onClick={() => { setMode('signin'); setError(''); }}
             type="button"
@@ -102,6 +103,7 @@ export const Login: React.FC = () => {
           </button>
           <button
             id="tab-signup"
+            aria-pressed={mode === 'signup'}
             style={{ ...styles.tab, ...(mode === 'signup' ? styles.tabActive : {}) }}
             onClick={() => { setMode('signup'); setError(''); }}
             type="button"
@@ -160,7 +162,7 @@ export const Login: React.FC = () => {
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 style={styles.eyeBtn}
-                tabIndex={-1}
+                aria-pressed={showPassword}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword
@@ -172,7 +174,7 @@ export const Login: React.FC = () => {
 
           {/* Error */}
           {error && (
-            <div style={styles.errorBanner}>
+            <div role="alert" style={styles.errorBanner}>
               <AlertCircle size={14} color="#DC2626" style={{ flexShrink: 0 }} />
               <span>{error}</span>
             </div>
@@ -307,7 +309,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   tab: {
     flex: 1,
-    padding: '7px 0',
+    padding: '10px 0',
+    minHeight: '44px',
     fontSize: '13.5px',
     fontWeight: 500,
     border: 'none',
@@ -346,7 +349,6 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '14px',
     border: '1.5px solid #E5E7EB',
     borderRadius: '8px',
-    outline: 'none',
     color: '#111827',
     backgroundColor: '#FAFAFA',
     transition: 'border-color 0.15s ease',
@@ -359,7 +361,10 @@ const styles: Record<string, React.CSSProperties> = {
   },
   eyeBtn: {
     position: 'absolute',
-    right: '12px',
+    right: '2px',
+    width: '44px',
+    height: '44px',
+    justifyContent: 'center',
     top: '50%',
     transform: 'translateY(-50%)',
     background: 'none',
@@ -386,7 +391,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '11px',
     fontSize: '14.5px',
     fontWeight: 600,
-    backgroundColor: '#5D866C',
+    backgroundColor: '#4A6E57',
     color: '#FFFFFF',
     border: 'none',
     borderRadius: '8px',
@@ -409,7 +414,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   dividerText: {
     fontSize: '12.5px',
-    color: '#9CA3AF',
+    color: '#6B7280',
     whiteSpace: 'nowrap',
     fontWeight: 400,
   },
@@ -428,7 +433,7 @@ const styles: Record<string, React.CSSProperties> = {
   linkBtn: {
     background: 'none',
     border: 'none',
-    color: '#5D866C',
+    color: '#3F654C',
     fontWeight: 600,
     fontSize: '13px',
     cursor: 'pointer',

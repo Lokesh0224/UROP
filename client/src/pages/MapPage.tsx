@@ -75,6 +75,7 @@ export const MapPage: React.FC = () => {
             {['all', 'Critical', 'High', 'Medium', 'Low'].map((sev) => (
               <button
                 key={sev}
+                aria-pressed={selectedSeverity === sev}
                 onClick={() => setSelectedSeverity(sev)}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                   selectedSeverity === sev
@@ -104,10 +105,13 @@ export const MapPage: React.FC = () => {
               const isSelected = selectedIssue?._id === issue._id;
 
               return (
-                <div
+                <button
+                  type="button"
                   key={issue._id}
+                  aria-pressed={isSelected}
+                  aria-label={`${issue.isSample ? 'Sample: ' : ''}${issue.description}`}
                   onClick={() => handleIssueSelect(issue)}
-                  className={`p-3 rounded-xl border transition-all cursor-pointer ${
+                  className={`w-full text-left p-3 rounded-xl border transition-all ${
                     isSelected
                       ? 'bg-[#5D866C]/5 border-[#5D866C] shadow-sm'
                       : 'bg-white border-[#E6D8C3] hover:border-[#C2A68C]'
@@ -149,7 +153,7 @@ export const MapPage: React.FC = () => {
                       <span>{issue.upvotes}</span>
                     </div>
                   </div>
-                </div>
+                </button>
               );
             })
           )}

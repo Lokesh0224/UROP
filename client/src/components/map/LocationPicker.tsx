@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import React, { useState, useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapPin, Loader2 } from 'lucide-react';
 
-// Fix Leaflet default marker icon
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+delete (L.Icon.Default.prototype as { _getIconUrl?: unknown })._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
@@ -18,113 +17,73 @@ interface LocationPickerProps {
   height?: string;
 }
 
-const MapClickHandler: React.FC<{
-  onPositionChange: (lat: number, lng: number) => void;
-}> = ({ onPositionChange }) => {
-  useMapEvents({
-    click(e) {
-      onPositionChange(e.latlng.lat, e.latlng.lng);
-    },
-  });
-  return null;
+const MapSelection: React.FC<{ position: [number, number] | null; onSelect: (lat: number, lng: number) => void }> = ({ position, onSelect }) => {
+  const map = useMap();
+  useEffect(() => {
+    const element = map.getContainer();
+    element.setAttribute('role', 'region');
+    element.setAttribute('aria-label', 'Report location map. Use arrow keys to pan, then choose Use map center.');
+  }, [map]);
+  useEffect(() => { if (position) map.setView(position, map.getZoom()); }, [map, position]);
+  useMapEvents({ click: (event) => onSelect(event.latlng.lat, event.latlng.lng) });
+  return <button type="button" onClick={() => { const center = map.getCenter(); onSelect(center.lat, center.lng); }} className="absolute bottom-6 left-3 z-[1000] min-h-11 px-3 bg-white text-[#2C5339] border border-gray-300 rounded-lg font-semibold text-sm">Use map center</button>;
 };
 
-export const LocationPicker: React.FC<LocationPickerProps> = ({
-  initialPosition,
-  onLocationSelect,
-  height = '400px',
-}) => {
-  const [position, setPosition] = useState<[number, number] | null>(
-    initialPosition || null
-  );
+export const LocationPicker: React.FC<LocationPickerProps> = ({ initialPosition, onLocationSelect, height = '400px' }) => {
+  const [position, setPosition] = useState<[number, number] | null>(initialPosition ?? null);
+  const [latitude, setLatitude] = useState(initialPosition?.[0].toString() ?? '');
+  const [longitude, setLongitude] = useState(initialPosition?.[1].toString() ?? '');
   const [isLocating, setIsLocating] = useState(false);
+  const [error, setError] = useState('');
 
-  const handlePositionChange = (lat: number, lng: number) => {
-    const newPosition: [number, number] = [lat, lng];
-    setPosition(newPosition);
+  const select = (lat: number, lng: number) => {
+    setPosition([lat, lng]);
+    setLatitude(lat.toString());
+    setLongitude(lng.toString());
+    setError('');
     onLocationSelect(lat, lng);
   };
-
-  const getCurrentLocation = () => {
-    setIsLocating(true);
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          handlePositionChange(pos.coords.latitude, pos.coords.longitude);
-          setIsLocating(false);
-        },
-        (error) => {
-          console.error('Geolocation error:', error);
-          setIsLocating(false);
-          // Fallback to Chennai
-          if (!position) {
-            handlePositionChange(13.0827, 80.2707);
-          }
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
-    } else {
-      setIsLocating(false);
-      if (!position) {
-        handlePositionChange(13.0827, 80.2707);
-      }
+  const useCoordinates = () => {
+    const lat = Number(latitude), lng = Number(longitude);
+    if (!latitude.trim() || !longitude.trim() || !Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      setError('Enter latitude from −90 to 90 and longitude from −180 to 180.');
+      return;
     }
+    select(lat, lng);
+  };
+  const getCurrentLocation = () => {
+    if (!navigator.geolocation) { setError('Location access is unavailable. Select on the map or enter coordinates.'); return; }
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition((result) => {
+      select(result.coords.latitude, result.coords.longitude);
+      setIsLocating(false);
+    }, () => {
+      setIsLocating(false);
+      setError('Your location could not be read. Select on the map or enter coordinates.');
+    }, { enableHighAccuracy: true, timeout: 10000 });
   };
 
-  useEffect(() => {
-    if (!initialPosition && !position) {
-      getCurrentLocation();
-    }
-  }, []);
-
-  const center: [number, number] = position || initialPosition || [13.0827, 80.2707];
-
   return (
-    <div className="relative" style={{ height }}>
-      <div className="absolute top-3 right-3 z-[1000] flex flex-col space-y-2">
-        <button
-          onClick={getCurrentLocation}
-          disabled={isLocating}
-          className="p-2.5 bg-white rounded-lg shadow-md hover:shadow-lg border border-gray-200 transition-all disabled:opacity-50"
-          title="Use my location"
-        >
-          {isLocating ? (
-            <Loader2 className="w-5 h-5 text-[#5D866C] animate-spin" />
-          ) : (
-            <MapPin className="w-5 h-5 text-[#5D866C]" />
-          )}
-        </button>
-      </div>
-
-      {position ? (
-        <MapContainer
-          center={center}
-          zoom={15}
-          style={{ height: '100%', width: '100%', borderRadius: '12px' }}
-          scrollWheelZoom={true}
-        >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <MapClickHandler onPositionChange={handlePositionChange} />
-          {position && <Marker position={position} />}
+    <div className="space-y-3">
+      <p className="text-sm text-[#4B4B45]">Select a point, pan the map with arrow keys and choose its center, or enter coordinates. Location access is optional.</p>
+      <button type="button" onClick={getCurrentLocation} disabled={isLocating} className="min-h-11 px-3 bg-white rounded-lg border border-gray-300 text-[#2C5339] font-semibold flex items-center gap-2">
+        {isLocating ? <Loader2 className="w-5 h-5 animate-spin" /> : <MapPin className="w-5 h-5" />}
+        {isLocating ? 'Finding your location…' : 'Use my location'}
+      </button>
+      <div className="relative" style={{ height }}>
+        <MapContainer center={initialPosition ?? [13.0827, 80.2707]} zoom={15} keyboard={true} style={{ height: '100%', width: '100%', borderRadius: '12px' }} scrollWheelZoom={true}>
+          <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          <MapSelection position={position} onSelect={select} />
+          {position && <Marker position={position} title="Selected report location" alt="Selected report location" />}
         </MapContainer>
-      ) : (
-        <div className="h-full w-full bg-gray-100 rounded-lg flex items-center justify-center">
-          <div className="text-center space-y-2">
-            <Loader2 className="w-8 h-8 text-[#5D866C] animate-spin mx-auto" />
-            <p className="text-sm text-gray-600">Loading map...</p>
-          </div>
-        </div>
-      )}
-
-      {position && (
-        <div className="mt-2 text-xs text-gray-600 bg-white p-2 rounded border border-gray-200">
-          <span className="font-medium">Selected:</span> {position[0].toFixed(6)},{' '}
-          {position[1].toFixed(6)}
-        </div>
-      )}
+      </div>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <label className="text-sm font-semibold text-[#2D2D2D]">Latitude<input type="number" step="any" min={-90} max={90} value={latitude} onChange={(event) => setLatitude(event.target.value)} className="mt-1 w-full min-h-11 px-3 border border-gray-300 rounded-lg text-base" /></label>
+        <label className="text-sm font-semibold text-[#2D2D2D]">Longitude<input type="number" step="any" min={-180} max={180} value={longitude} onChange={(event) => setLongitude(event.target.value)} className="mt-1 w-full min-h-11 px-3 border border-gray-300 rounded-lg text-base" /></label>
+      </div>
+      <button type="button" onClick={useCoordinates} className="min-h-11 px-3 border border-gray-300 rounded-lg text-[#2C5339] font-semibold">Use coordinates</button>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <p role="status" className="text-sm text-[#4B4B45]">{position ? `Selected: ${position[0].toFixed(6)}, ${position[1].toFixed(6)}` : 'No location selected. The map starts in Chennai as a viewing reference.'}</p>
     </div>
   );
 };

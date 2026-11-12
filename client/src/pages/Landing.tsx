@@ -47,27 +47,25 @@ export const Landing: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-[#111827] font-sans selection:bg-[#5D866C]/20 selection:text-[#2C3E35]">
+      <a href="#main-content" className="skip-link">Skip to content</a>
       {/* ─── NAVBAR ─── */}
       <nav className="sticky top-0 z-50 bg-[#FAFAFA]/90 backdrop-blur-xl border-b border-gray-200/80 transition-all">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 sm:h-20">
             {/* Logo */}
-            <div
-              className="flex items-center space-x-3 cursor-pointer group"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            >
-              <div className="w-10 h-10 rounded-2xl bg-[#5D866C] flex items-center justify-center text-white shadow-md shadow-[#5D866C]/20 group-hover:scale-105 transition-transform">
+            <a href="#main-content" aria-label="Civic Sense home" className="flex items-center space-x-3 group">
+              <div className="w-10 h-10 rounded-2xl bg-[#4A6E57] flex items-center justify-center text-white shadow-md shadow-[#5D866C]/20 group-hover:scale-105 transition-transform">
                 <ShieldAlert className="w-5 h-5" strokeWidth={2.4} />
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xl font-bold text-gray-900 tracking-tight">Civic Sense</span>
-                  <span className="hidden sm:inline-block text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#5D866C]/10 text-[#5D866C] border border-[#5D866C]/20">
+                  <span className="hidden sm:inline-block text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#5D866C]/10 text-[#3F654C] border border-[#5D866C]/20">
                     Civic Tech
                   </span>
                 </div>
               </div>
-            </div>
+            </a>
 
             {/* Center Navigation Links */}
             <div className="hidden md:flex items-center space-x-1 lg:space-x-2 bg-gray-100/80 p-1.5 rounded-2xl border border-gray-200/70">
@@ -113,7 +111,7 @@ export const Landing: React.FC = () => {
               </button>
               <button
                 onClick={() => navigate(loginUrl('/dashboard?action=report'))}
-                className="px-5 py-2.5 text-sm font-semibold text-white bg-[#5D866C] hover:bg-[#4A6E57] rounded-xl transition-all shadow-md shadow-[#5D866C]/25 flex items-center space-x-1.5 active:scale-95"
+                className="px-5 py-2.5 text-sm font-semibold text-white bg-[#4A6E57] hover:bg-[#4A6E57] rounded-xl transition-all shadow-md shadow-[#5D866C]/25 flex items-center space-x-1.5 active:scale-95"
               >
                 <span>Report an Issue</span>
                 <ArrowRight className="w-4 h-4" />
@@ -124,7 +122,7 @@ export const Landing: React.FC = () => {
             <div className="flex md:hidden items-center space-x-2">
               <button
                 onClick={() => navigate(loginUrl('/dashboard?action=report'))}
-                className="px-3 py-1.5 text-xs font-bold text-white bg-[#5D866C] rounded-lg"
+                className="px-3 py-1.5 text-xs font-bold text-white bg-[#4A6E57] rounded-lg"
               >
                 Report
               </button>
@@ -132,6 +130,8 @@ export const Landing: React.FC = () => {
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="p-2 text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-xl"
                 aria-label="Toggle menu"
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-menu"
               >
                 {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
               </button>
@@ -141,7 +141,7 @@ export const Landing: React.FC = () => {
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white/95 backdrop-blur-xl border-b border-gray-200 px-5 py-4 space-y-3 shadow-lg">
+          <div id="mobile-menu" className="md:hidden bg-white/95 backdrop-blur-xl border-b border-gray-200 px-5 py-4 space-y-3 shadow-lg">
             <div className="space-y-1">
               <button
                 onClick={() => scrollToSection('how-it-works')}
@@ -177,7 +177,7 @@ export const Landing: React.FC = () => {
               </button>
               <button
                 onClick={() => navigate(loginUrl('/dashboard?action=report'))}
-                className="w-full py-2.5 text-sm font-semibold text-white bg-[#5D866C] hover:bg-[#4A6E57] rounded-xl text-center shadow-md"
+                className="w-full py-2.5 text-sm font-semibold text-white bg-[#4A6E57] hover:bg-[#4A6E57] rounded-xl text-center shadow-md"
               >
                 Report an Issue
               </button>
@@ -187,6 +187,7 @@ export const Landing: React.FC = () => {
       </nav>
 
       {/* ─── HERO SECTION ─── */}
+      <main id="main-content" tabIndex={-1}>
       <section className="relative overflow-hidden pt-8 pb-16 lg:pt-16 lg:pb-24">
         {/* Subtle grid background pattern */}
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#e5e7eb80_1px,transparent_1px),linear-gradient(to_bottom,#e5e7eb80_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none" />
@@ -207,7 +208,7 @@ export const Landing: React.FC = () => {
               <div className="space-y-3">
                 <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-gray-950 tracking-tight leading-[1.08]">
                   Turn Civic Problems
-                  <span className="block text-[#5D866C]">Into Action.</span>
+                  <span className="block text-[#3F654C]">Into Action.</span>
                 </h1>
                 <p className="text-xl sm:text-2xl font-semibold text-gray-800 tracking-tight pt-1">
                   Report. Connect. Resolve.
@@ -224,7 +225,7 @@ export const Landing: React.FC = () => {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
                 <button
                   onClick={() => navigate(loginUrl('/dashboard?action=report'))}
-                  className="group px-7 py-4 text-base font-bold text-white bg-[#5D866C] hover:bg-[#4A6E57] rounded-2xl transition-all shadow-lg shadow-[#5D866C]/25 flex items-center justify-center space-x-2 active:scale-98"
+                  className="group px-7 py-4 text-base font-bold text-white bg-[#4A6E57] hover:bg-[#4A6E57] rounded-2xl transition-all shadow-lg shadow-[#5D866C]/25 flex items-center justify-center space-x-2 active:scale-98"
                 >
                   <span>Report an Issue</span>
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
@@ -344,12 +345,12 @@ export const Landing: React.FC = () => {
                     <div className={`w-12 h-12 rounded-2xl ${step.bgColor} border ${step.borderColor} flex items-center justify-center transition-transform group-hover:scale-110`}>
                       <step.icon className="w-6 h-6" style={{ color: step.color }} strokeWidth={2.4} />
                     </div>
-                    <span className="text-2xl font-black text-gray-300 tracking-tighter group-hover:text-gray-400 transition-colors">
+                    <span className="text-2xl font-black text-gray-300 tracking-tighter group-hover:text-gray-600 transition-colors">
                       {step.num}
                     </span>
                   </div>
                   <h3 className="text-xl font-bold text-gray-950 mb-1">{step.title}</h3>
-                  <div className="text-xs font-bold text-[#5D866C] mb-3 uppercase tracking-wider">
+                  <div className="text-xs font-bold text-[#3F654C] mb-3 uppercase tracking-wider">
                     {step.desc}
                   </div>
                   <p className="text-sm text-gray-600 leading-relaxed">
@@ -449,14 +450,16 @@ export const Landing: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-2xl border border-gray-200 shadow-sm">
               {[
                 { key: 'all', label: 'All Issues', icon: Layers },
-                { key: 'pothole', label: '🔴 Road Potholes', icon: MapPin },
-                { key: 'garbage', label: '🟡 Sanitation', icon: MapPin },
-                { key: 'water', label: '🔵 Water Leaks', icon: MapPin },
-                { key: 'light', label: '🟢 Streetlights', icon: MapPin },
+                { key: 'pothole', label: 'Road Potholes', icon: MapPin },
+                { key: 'garbage', label: 'Sanitation', icon: MapPin },
+                { key: 'water', label: 'Water Leaks', icon: MapPin },
+                { key: 'light', label: 'Streetlights', icon: MapPin },
               ].map((cat) => (
                 <button
                   key={cat.key}
                   onClick={() => setSelectedIssueCategory(cat.key)}
+                  aria-pressed={selectedIssueCategory === cat.key}
+                  aria-controls="sample-map"
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                     selectedIssueCategory === cat.key
                       ? 'bg-gray-900 text-white shadow-sm'
@@ -485,7 +488,7 @@ export const Landing: React.FC = () => {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative space-y-8">
           <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black text-gray-950 tracking-tight leading-[1.1]">
             See a problem?<br />
-            <span className="text-[#5D866C]">Make it count.</span>
+            <span className="text-[#3F654C]">Make it count.</span>
           </h2>
 
           <p className="text-base sm:text-lg text-gray-600 max-w-xl mx-auto leading-relaxed">
@@ -495,7 +498,7 @@ export const Landing: React.FC = () => {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
             <button
               onClick={() => navigate(loginUrl('/dashboard?action=report'))}
-              className="w-full sm:w-auto px-8 py-4 text-base font-bold text-white bg-[#5D866C] hover:bg-[#4A6E57] rounded-2xl transition-all shadow-xl shadow-[#5D866C]/25 flex items-center justify-center space-x-2 active:scale-98"
+              className="w-full sm:w-auto px-8 py-4 text-base font-bold text-white bg-[#4A6E57] hover:bg-[#4A6E57] rounded-2xl transition-all shadow-xl shadow-[#5D866C]/25 flex items-center justify-center space-x-2 active:scale-98"
             >
               <span>Report an Issue</span>
               <ArrowRight className="w-5 h-5" />
@@ -510,6 +513,7 @@ export const Landing: React.FC = () => {
         </div>
       </section>
 
+      </main>
       {/* ─── FOOTER ─── */}
       <footer id="about" className="bg-white border-t border-gray-200 py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -517,7 +521,7 @@ export const Landing: React.FC = () => {
             {/* Column 1: Brand (col-span-2) */}
             <div className="col-span-2 space-y-4">
               <div className="flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-xl bg-[#5D866C] flex items-center justify-center text-white shadow-md">
+                <div className="w-9 h-9 rounded-xl bg-[#4A6E57] flex items-center justify-center text-white shadow-md">
                   <ShieldAlert className="w-5 h-5" strokeWidth={2.4} />
                 </div>
                 <span className="text-xl font-bold text-gray-900 tracking-tight">Civic Sense</span>
@@ -532,7 +536,7 @@ export const Landing: React.FC = () => {
 
             {/* Column 2: Navigation */}
             <div>
-              <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Platform</h4>
+              <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Platform</h3>
               <ul className="space-y-2.5 text-sm text-gray-600">
                 <li>
                   <button onClick={() => scrollToSection('how-it-works')} className="hover:text-gray-900">
@@ -722,9 +726,8 @@ const HeroMockMap: React.FC<{ onMarkerClick: () => void }> = ({ onMarkerClick })
 
       {/* Interactive Issue Markers */}
       {/* 🔴 Marker 1: Pothole */}
-      <div
-        onClick={() => setActiveMarker(1)}
-        className="absolute left-[34%] top-[38%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group z-20"
+      <button type="button" aria-label="Select sample: Road pothole" aria-pressed={activeMarker === 1} onClick={() => setActiveMarker(1)}
+        className="absolute left-[34%] top-[38%] -translate-x-1/2 -translate-y-1/2 min-w-11 min-h-11 flex items-center justify-center group z-20"
       >
         <div className="relative">
           <div className="absolute -inset-2 rounded-full bg-red-500/30 animate-ping" />
@@ -732,30 +735,28 @@ const HeroMockMap: React.FC<{ onMarkerClick: () => void }> = ({ onMarkerClick })
             <span className="w-2.5 h-2.5 rounded-full bg-white" />
           </div>
           <div className="absolute top-9 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-md bg-gray-900/90 text-white text-[10px] font-semibold shadow-md pointer-events-none">
-            🔴 Pothole
+            Pothole
           </div>
         </div>
-      </div>
+      </button>
 
       {/* 🟡 Marker 2: Garbage */}
-      <div
-        onClick={() => setActiveMarker(2)}
-        className="absolute left-[68%] top-[28%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group z-20"
+      <button type="button" aria-label="Select sample: Uncollected waste" aria-pressed={activeMarker === 2} onClick={() => setActiveMarker(2)}
+        className="absolute left-[68%] top-[28%] -translate-x-1/2 -translate-y-1/2 min-w-11 min-h-11 flex items-center justify-center group z-20"
       >
         <div className="relative">
           <div className="w-7 h-7 rounded-full bg-amber-500 border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold transition-transform group-hover:scale-125">
             <span className="w-2 h-2 rounded-full bg-white" />
           </div>
           <div className="absolute top-8 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-md bg-gray-900/90 text-white text-[10px] font-semibold shadow-md pointer-events-none">
-            🟡 Garbage
+            Garbage
           </div>
         </div>
-      </div>
+      </button>
 
       {/* 🔵 Marker 3: Water Leak */}
-      <div
-        onClick={() => setActiveMarker(3)}
-        className="absolute left-[48%] top-[70%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group z-20"
+      <button type="button" aria-label="Select sample: Water leak" aria-pressed={activeMarker === 3} onClick={() => setActiveMarker(3)}
+        className="absolute left-[48%] top-[70%] -translate-x-1/2 -translate-y-1/2 min-w-11 min-h-11 flex items-center justify-center group z-20"
       >
         <div className="relative">
           <div className="absolute -inset-1.5 rounded-full bg-blue-500/30 animate-pulse" />
@@ -763,24 +764,28 @@ const HeroMockMap: React.FC<{ onMarkerClick: () => void }> = ({ onMarkerClick })
             <span className="w-2 h-2 rounded-full bg-white" />
           </div>
           <div className="absolute top-8 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-md bg-gray-900/90 text-white text-[10px] font-semibold shadow-md pointer-events-none">
-            🔵 Water Leak
+            Water Leak
           </div>
         </div>
-      </div>
+      </button>
 
       {/* 🟢 Marker 4: Streetlight */}
-      <div
-        onClick={() => setActiveMarker(4)}
-        className="absolute left-[82%] top-[62%] -translate-x-1/2 -translate-y-1/2 cursor-pointer group z-20"
+      <button type="button" aria-label="Select sample: Streetlight out" aria-pressed={activeMarker === 4} onClick={() => setActiveMarker(4)}
+        className="absolute left-[82%] top-[62%] -translate-x-1/2 -translate-y-1/2 min-w-11 min-h-11 flex items-center justify-center group z-20"
       >
         <div className="relative">
           <div className="w-7 h-7 rounded-full bg-emerald-500 border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold transition-transform group-hover:scale-125">
             <span className="w-2 h-2 rounded-full bg-white" />
           </div>
           <div className="absolute top-8 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-md bg-gray-900/90 text-white text-[10px] font-semibold shadow-md pointer-events-none">
-            🟢 Streetlight
+            Streetlight
           </div>
         </div>
+      </button>
+
+      <div className="absolute bottom-4 left-4 right-4 p-4 bg-white" aria-live="polite">
+        <p className="font-semibold text-gray-900">{['Road pothole', 'Uncollected waste', 'Water leak', 'Streetlight out'][activeMarker - 1]} · Sample</p>
+        <button onClick={onMarkerClick} className="min-h-11 text-sm font-semibold text-[#3F654C] underline">Explore sample reports</button>
       </div>
 
     </div>
@@ -804,16 +809,16 @@ const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onS
           </div>
 
           <div>
-            <h4 className="text-base sm:text-lg font-bold text-gray-900 mb-1">
+            <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-1">
               Large pothole near SRM Gate
-            </h4>
+            </h3>
             <p className="text-xs text-gray-500 flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
               Kattankulathur • Near Main Arch
             </p>
           </div>
 
-          <div className="h-24 bg-gray-100 rounded-xl flex items-center justify-center border border-dashed border-gray-300 text-gray-400 text-xs font-medium">
+          <div className="h-24 bg-gray-100 rounded-xl flex items-center justify-center border border-dashed border-gray-300 text-gray-600 text-xs font-medium">
             <div className="flex items-center gap-1.5">
               <Camera className="w-4 h-4 text-gray-600" />
               <span>Illustrative photo placeholder</span>
@@ -824,7 +829,7 @@ const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onS
         {/* Center Indicator: AI Match Bridge (col-span-1) */}
         <div className="md:col-span-1 flex flex-col items-center justify-center py-2 md:py-0">
           <div className="flex md:flex-col items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#5D866C]/15 border border-[#5D866C]/30 text-[#5D866C] flex items-center justify-center font-bold text-sm shadow-sm">
+            <div className="w-8 h-8 rounded-full bg-[#5D866C]/15 border border-[#5D866C]/30 text-[#3F654C] flex items-center justify-center font-bold text-sm shadow-sm">
               <Sparkles className="w-4 h-4" />
             </div>
             <div className="text-[10px] font-black tracking-tighter text-[#5D866C] whitespace-nowrap">
@@ -845,11 +850,11 @@ const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onS
           </div>
 
           <div>
-            <h4 className="text-base sm:text-lg font-bold text-gray-900 mb-1">
+            <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-1">
               Road damage near SRM entrance
-            </h4>
+            </h3>
             <p className="text-xs text-gray-500 flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-[#5D866C] flex-shrink-0" />
+              <MapPin className="w-3.5 h-3.5 text-[#3F654C] flex-shrink-0" />
               GST Road, Potheri Zone
             </p>
           </div>
@@ -858,7 +863,7 @@ const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onS
           <div className="grid grid-cols-2 gap-2 pt-1">
             <div className="bg-white rounded-xl p-2.5 border border-[#5D866C]/20 text-center">
               <div className="text-[10px] font-bold text-gray-500 uppercase">Similarity</div>
-              <div className="text-sm font-extrabold text-[#5D866C]">Similar report</div>
+              <div className="text-sm font-extrabold text-[#3F654C]">Similar report</div>
             </div>
             <div className="bg-white rounded-xl p-2.5 border border-[#5D866C]/20 text-center">
               <div className="text-[10px] font-bold text-gray-500 uppercase">Distance</div>
@@ -868,7 +873,7 @@ const DuplicateDetectionComparison: React.FC<{ onSupport: () => void }> = ({ onS
 
           <button
             onClick={onSupport}
-            className="w-full py-2.5 bg-[#5D866C] hover:bg-[#4A6E57] text-white text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center space-x-2 active:scale-98"
+            className="w-full py-2.5 bg-[#4A6E57] hover:bg-[#4A6E57] text-white text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center space-x-2 active:scale-98"
           >
             <ThumbsUp className="w-3.5 h-3.5" />
             <span>Explore sample reports</span>
@@ -939,7 +944,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
   const [activeIssue, setActiveIssue] = useState(issuesList[0]);
 
   return (
-    <div className="grid lg:grid-cols-12 gap-8 items-stretch">
+    <div id="sample-map" className="grid lg:grid-cols-12 gap-8 items-stretch">
       {/* Big Map Canvas (col-span-8) */}
       <div className="lg:col-span-8 bg-[#EEF2F6] rounded-3xl border border-gray-300/80 min-h-[460px] sm:min-h-[520px] relative overflow-hidden shadow-lg flex flex-col justify-between">
         {/* Rich Map Vector Layout */}
@@ -984,10 +989,14 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
         {filteredIssues.map((issue) => {
           const isSelected = activeIssue.id === issue.id;
           return (
-            <div
+            <button
+              type="button"
               key={issue.id}
+              aria-label={`Select sample: ${issue.title}`}
+              aria-pressed={isSelected}
+              aria-controls="sample-details"
               onClick={() => setActiveIssue(issue)}
-              className="absolute z-20 cursor-pointer group"
+              className="absolute z-20 min-w-11 min-h-11 group"
               style={{ left: issue.x, top: issue.y, transform: 'translate(-50%, -50%)' }}
             >
               <div className="relative flex flex-col items-center">
@@ -1013,7 +1022,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
                   {issue.title}
                 </div>
               </div>
-            </div>
+            </button>
           );
         })}
 
@@ -1045,7 +1054,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
       </div>
 
       {/* Side Complaint Detail Card (col-span-4) */}
-      <div className="lg:col-span-4 bg-white rounded-3xl p-6 sm:p-7 border border-gray-200/90 shadow-md flex flex-col justify-between space-y-6">
+      <div id="sample-details" role="region" aria-label="Selected sample report" aria-live="polite" className="lg:col-span-4 bg-white rounded-3xl p-6 sm:p-7 border border-gray-200/90 shadow-md flex flex-col justify-between space-y-6">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${activeIssue.badgeColor}`}>
@@ -1058,7 +1067,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
 
           <div className="space-y-2.5 pt-1">
             <div className="flex items-start gap-2 text-xs text-gray-600">
-              <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
+              <MapPin className="w-4 h-4 text-gray-600 flex-shrink-0 mt-0.5" />
               <span>{activeIssue.location}</span>
             </div>
             <div className="flex items-center gap-2 text-xs text-gray-600">
@@ -1079,7 +1088,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
         <div className="pt-4 space-y-2">
           <button
             onClick={onOpenReport}
-            className="w-full py-3 bg-[#5D866C] hover:bg-[#4A6E57] text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-[#5D866C]/20 flex items-center justify-center space-x-2"
+            className="w-full py-3 bg-[#4A6E57] hover:bg-[#4A6E57] text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-[#5D866C]/20 flex items-center justify-center space-x-2"
           >
             <ThumbsUp className="w-3.5 h-3.5" />
             <span>Browse reports to support</span>

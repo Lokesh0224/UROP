@@ -105,3 +105,28 @@ body {
   animation: float-slow 4s ease-in-out infinite;
   animation-delay: 1s;
 }
+
+/* A consistent, high-contrast keyboard focus treatment, including inline-styled forms. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #2C5339 !important;
+  outline-offset: 3px;
+}
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  transform: translateY(-160%);
+  z-index: 100;
+  background: white;
+  color: #2C5339;
+  padding: 12px 16px;
+  border-radius: 8px;
+}
+.skip-link:focus { transform: translateY(0); }
+section[id], main[id] { scroll-margin-top: 100px; }
+::selection { background: #DCECDD; color: #243C2C; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
+
+.auth-card input::placeholder { color: #6B7280; opacity: 1; }
