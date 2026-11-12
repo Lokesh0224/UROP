@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { selectVisibleIssue } from '../utils/mapSelection';
 import { loginUrl } from '../utils/authNavigation';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -936,12 +937,8 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
     },
   ];
 
-  const filteredIssues =
-    categoryFilter === 'all'
-      ? issuesList
-      : issuesList.filter((i) => i.category === categoryFilter);
-
-  const [activeIssue, setActiveIssue] = useState(issuesList[0]);
+  const [selectedId, setSelectedId] = useState<string | null>(issuesList[0]?.id ?? null);
+  const { visible: filteredIssues, selected: activeIssue } = selectVisibleIssue(issuesList, categoryFilter, selectedId);
 
   return (
     <div id="sample-map" className="grid lg:grid-cols-12 gap-8 items-stretch">
@@ -987,7 +984,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
 
         {/* Dynamic Markers on Map */}
         {filteredIssues.map((issue) => {
-          const isSelected = activeIssue.id === issue.id;
+          const isSelected = activeIssue?.id === issue.id;
           return (
             <button
               type="button"
@@ -995,7 +992,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
               aria-label={`Select sample: ${issue.title}`}
               aria-pressed={isSelected}
               aria-controls="sample-details"
-              onClick={() => setActiveIssue(issue)}
+              onClick={() => setSelectedId(issue.id)}
               className="absolute z-20 min-w-11 min-h-11 group"
               style={{ left: issue.x, top: issue.y, transform: 'translate(-50%, -50%)' }}
             >
@@ -1054,7 +1051,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
       </div>
 
       {/* Side Complaint Detail Card (col-span-4) */}
-      <div id="sample-details" role="region" aria-label="Selected sample report" aria-live="polite" className="lg:col-span-4 bg-white rounded-3xl p-6 sm:p-7 border border-gray-200/90 shadow-md flex flex-col justify-between space-y-6">
+      {activeIssue ? <div id="sample-details" role="region" aria-label="Selected sample report" aria-live="polite" className="lg:col-span-4 bg-white rounded-3xl p-6 sm:p-7 border border-gray-200/90 shadow-md flex flex-col justify-between space-y-6">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${activeIssue.badgeColor}`}>
@@ -1100,7 +1097,7 @@ const LargeMapInteractive: React.FC<{ categoryFilter: string; onOpenReport: () =
             Browse resident reports
           </button>
         </div>
-      </div>
+      </div> : <div id="sample-details" role="status" className="lg:col-span-4 p-6 bg-white rounded-xl border border-gray-200">No sample reports match this category. Choose All Issues to see the examples.</div>}
     </div>
   );
 };

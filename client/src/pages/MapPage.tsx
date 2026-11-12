@@ -17,7 +17,7 @@ import { getResponsibleAuthority } from '../utils/authority';
 export const MapPage: React.FC = () => {
   const navigate = useNavigate();
   const [issues, setIssues] = useState<Issue[]>([]);
-  const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null);
+  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedSeverity, setSelectedSeverity] = useState<string>('all');
   const [mapCenter, setMapCenter] = useState<[number, number]>([13.0827, 80.2707]);
@@ -30,7 +30,7 @@ export const MapPage: React.FC = () => {
         setIssues(data);
         if (data.length > 0 && data[0].location?.latitude) {
           setMapCenter([data[0].location.latitude, data[0].location.longitude]);
-          setSelectedIssue(data[0]);
+          setSelectedIssueId(data[0]._id);
         }
       } catch (err) {
         console.error('Failed to load map issues:', err);
@@ -47,8 +47,10 @@ export const MapPage: React.FC = () => {
     return issue.severity === selectedSeverity;
   });
 
+  const selectedIssue = filteredIssues.find((issue) => issue._id === selectedIssueId) ?? filteredIssues[0] ?? null;
+
   const handleIssueSelect = (issue: Issue) => {
-    setSelectedIssue(issue);
+    setSelectedIssueId(issue._id);
     if (issue.location?.latitude && issue.location?.longitude) {
       setMapCenter([issue.location.latitude, issue.location.longitude]);
     }
@@ -185,7 +187,7 @@ export const MapPage: React.FC = () => {
       <div className="flex-1 h-1/2 md:h-full relative">
         <CivicMap
           issues={filteredIssues}
-          center={mapCenter}
+          center={selectedIssue ? [selectedIssue.location.latitude, selectedIssue.location.longitude] : mapCenter}
           zoom={13}
           onMarkerClick={handleIssueSelect}
           height="100%"
