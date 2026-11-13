@@ -3,6 +3,8 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { resolveImageUrl } from '../../utils/image';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { Place } from '../../services/geocoding';
+import { PlaceNavigation, placePosition } from './PlaceNavigation';
 import { Issue } from '../../types';
 import { MapPin, TrendingUp } from 'lucide-react';
 
@@ -57,14 +59,15 @@ const createSeverityIcon = (severity: string, selected = false) => {
 interface MapRecenterProps {
   center: [number, number];
   zoom: number;
+  suspended?: boolean;
 }
 
-const MapRecenter: React.FC<MapRecenterProps> = ({ center, zoom }) => {
+const MapRecenter: React.FC<MapRecenterProps> = ({ center, zoom, suspended }) => {
   const map = useMap();
 
   useEffect(() => {
-    map.setView(center, zoom);
-  }, [center, zoom, map]);
+    if (!suspended) map.setView(center, zoom);
+  }, [center[0], center[1], zoom, map, suspended]);
 
   return null;
 };
@@ -72,6 +75,7 @@ const MapRecenter: React.FC<MapRecenterProps> = ({ center, zoom }) => {
 interface CivicMapProps {
   issues: Issue[];
   selectedIssueId?: string;
+  searchedPlace?: Place | null;
   center?: [number, number];
   zoom?: number;
   onMarkerClick?: (issue: Issue) => void;
@@ -83,6 +87,7 @@ interface CivicMapProps {
 export const CivicMap: React.FC<CivicMapProps> = ({
   issues,
   selectedIssueId,
+  searchedPlace = null,
   center = [13.0827, 80.2707], // Chennai default
   zoom = 12,
   onMarkerClick,
@@ -108,7 +113,9 @@ export const CivicMap: React.FC<CivicMapProps> = ({
         style={{ height: '100%', width: '100%', borderRadius: '12px' }}
         scrollWheelZoom={true}
       >
-        <MapRecenter center={center} zoom={zoom} />
+        <MapRecenter center={center} zoom={zoom} suspended={Boolean(searchedPlace)} />
+        <PlaceNavigation place={searchedPlace} />
+        {searchedPlace && <Marker position={placePosition(searchedPlace)} title={`Searched place: ${searchedPlace.address}`} alt={`Searched place: ${searchedPlace.address}`}><Popup><strong>Searched place</strong><p>{searchedPlace.address}</p></Popup></Marker>}
 
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

@@ -2,6 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { requestCurrentPosition } from '../../utils/locationSelection';
+import { LocationSearch } from './LocationSearch';
+import { PlaceNavigation } from './PlaceNavigation';
+import { Place } from '../../services/geocoding';
 import { MapPin, Loader2 } from 'lucide-react';
 
 delete (L.Icon.Default.prototype as { _getIconUrl?: unknown })._getIconUrl;
@@ -13,7 +17,7 @@ L.Icon.Default.mergeOptions({
 
 interface LocationPickerProps {
   initialPosition?: [number, number];
-  onLocationSelect: (lat: number, lng: number) => void;
+  onLocationSelect: (lat: number, lng: number, place?: Place) => void;
   height?: string;
 }
 
@@ -34,14 +38,20 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ initialPosition,
   const [latitude, setLatitude] = useState(initialPosition?.[0].toString() ?? '');
   const [longitude, setLongitude] = useState(initialPosition?.[1].toString() ?? '');
   const [isLocating, setIsLocating] = useState(false);
+  const [searchedPlace, setSearchedPlace] = useState<Place | null>(null);
+  const gpsAttempt = React.useRef(0);
+  useEffect(() => () => { gpsAttempt.current++; }, []);
   const [error, setError] = useState('');
 
-  const select = (lat: number, lng: number) => {
+  const select = (lat: number, lng: number, place?: Place) => {
+    gpsAttempt.current++;
+    setIsLocating(false);
+    setSearchedPlace(place ?? null);
     setPosition([lat, lng]);
     setLatitude(lat.toString());
     setLongitude(lng.toString());
     setError('');
-    onLocationSelect(lat, lng);
+    onLocationSelect(lat, lng, place);
   };
   const useCoordinates = () => {
     const lat = Number(latitude), lng = Number(longitude);
@@ -54,26 +64,31 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ initialPosition,
   const getCurrentLocation = () => {
     if (!navigator.geolocation) { setError('Location access is unavailable. Select on the map or enter coordinates.'); return; }
     setIsLocating(true);
-    navigator.geolocation.getCurrentPosition((result) => {
-      select(result.coords.latitude, result.coords.longitude);
+    const attempt = ++gpsAttempt.current;
+    requestCurrentPosition(navigator.geolocation, (latitude, longitude) => {
+      if (attempt !== gpsAttempt.current) return;
+      select(latitude, longitude);
       setIsLocating(false);
     }, () => {
+      if (attempt !== gpsAttempt.current) return;
       setIsLocating(false);
       setError('Your location could not be read. Select on the map or enter coordinates.');
-    }, { enableHighAccuracy: true, timeout: 10000 });
+    });
   };
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-[#4B4B45]">Select a point, pan the map with arrow keys and choose its center, or enter coordinates. Location access is optional.</p>
+      <LocationSearch selectedAddress={searchedPlace?.address} onSelect={(place) => select(place.latitude, place.longitude, place)} onClear={() => setSearchedPlace(null)} />
+      <p className="text-sm text-[#4B4B45]">Search for an address, select a point, pan the map with arrow keys and choose its center, or enter coordinates. Location access is optional.</p>
       <button type="button" onClick={getCurrentLocation} disabled={isLocating} className="min-h-11 px-3 bg-white rounded-lg border border-gray-300 text-[#2C5339] font-semibold flex items-center gap-2">
         {isLocating ? <Loader2 className="w-5 h-5 animate-spin" /> : <MapPin className="w-5 h-5" />}
         {isLocating ? 'Finding your location…' : 'Use my location'}
       </button>
-      <div className="relative" style={{ height }}>
+      <div className="relative z-0" style={{ height }}>
         <MapContainer center={initialPosition ?? [13.0827, 80.2707]} zoom={15} keyboard={true} style={{ height: '100%', width: '100%', borderRadius: '12px' }} scrollWheelZoom={true}>
           <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-          <MapSelection position={position} onSelect={select} />
+          <PlaceNavigation place={searchedPlace} />
+          <MapSelection position={searchedPlace ? null : position} onSelect={select} />
           {position && <Marker position={position} title="Selected report location" alt="Selected report location" />}
         </MapContainer>
       </div>

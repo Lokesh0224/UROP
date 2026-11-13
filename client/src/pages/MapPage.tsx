@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { LocationSearch } from '../components/map/LocationSearch';
+import { Place } from '../services/geocoding';
 import { CivicMap } from '../components/map/CivicMap';
 import { Issue, LocationFilters } from '../types';
 import { issueAPI } from '../services/api';
@@ -20,6 +22,7 @@ export const MapPage: React.FC = () => {
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedSeverity, setSelectedSeverity] = useState<string>('all');
+  const [searchedPlace, setSearchedPlace] = useState<Place | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number]>([13.0827, 80.2707]);
 
   useEffect(() => {
@@ -50,6 +53,7 @@ export const MapPage: React.FC = () => {
   const selectedIssue = filteredIssues.find((issue) => issue._id === selectedIssueId) ?? filteredIssues[0] ?? null;
 
   const handleIssueSelect = (issue: Issue) => {
+    setSearchedPlace(null);
     setSelectedIssueId(issue._id);
     if (issue.location?.latitude && issue.location?.longitude) {
       setMapCenter([issue.location.latitude, issue.location.longitude]);
@@ -72,13 +76,15 @@ export const MapPage: React.FC = () => {
             </span>
           </div>
 
+          <LocationSearch selectedAddress={searchedPlace?.address} onSelect={setSearchedPlace} onClear={() => setSearchedPlace(null)} />
+
           {/* Severity Filter Pills */}
           <div className="flex space-x-1.5 overflow-x-auto pb-1">
             {['all', 'Critical', 'High', 'Medium', 'Low'].map((sev) => (
               <button
                 key={sev}
                 aria-pressed={selectedSeverity === sev}
-                onClick={() => setSelectedSeverity(sev)}
+                onClick={() => { setSearchedPlace(null); setSelectedSeverity(sev); }}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                   selectedSeverity === sev
                     ? 'bg-[#5D866C] text-white'
@@ -184,8 +190,9 @@ export const MapPage: React.FC = () => {
       </div>
 
       {/* Main Map View */}
-      <div className="flex-1 h-1/2 md:h-full relative">
+      <div className="flex-1 min-h-0 md:h-full relative z-0">
         <CivicMap
+          searchedPlace={searchedPlace}
           issues={filteredIssues}
           selectedIssueId={selectedIssue?._id}
           center={selectedIssue ? [selectedIssue.location.latitude, selectedIssue.location.longitude] : mapCenter}

@@ -1,3 +1,5 @@
+import { reportLocation } from '../utils/locationSelection';
+import { Place } from '../services/geocoding';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
@@ -51,6 +53,8 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
   const navigate = useNavigate();
   const [receipt, setReceipt] = useState<ReportReceipt | null>(null);
   const mutationBusy = useRef(false);
+  const geocodingAttempt = useRef(0);
+  const geocodingAbort = useRef<AbortController | null>(null);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
@@ -87,6 +91,10 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
   const [isLoading, setIsLoading] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
+  useEffect(() => {
+    if (!isOpen) setIsGeocoding(false);
+    return () => { geocodingAttempt.current++; geocodingAbort.current?.abort(); };
+  }, [isOpen]);
   const [error, setError] = useState<string | null>(null);
   const [submitState, setSubmitState] = useState<'review' | 'checking' | 'saving' | 'duplicates' | 'upvoted'>('review');
   const [duplicateResponse, setDuplicateResponse] = useState<DuplicateCheckResponse | null>(null);
@@ -384,19 +392,26 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
     setCapturedImage(null);
   };
 
-  // Reverse geocoding when map location changes
-  const handleLocationChange = async (lat: number, lng: number) => {
+  // Reverse geocode manual/GPS selections; autocomplete already includes address details.
+  const handleLocationChange = async (lat: number, lng: number, place?: Place) => {
+    const attempt = ++geocodingAttempt.current;
+    geocodingAbort.current?.abort();
     invalidateAttempt();
-    setIsGeocoding(true);
+    setIsGeocoding(!place);
     setLocationConfirmed(true);
-    setLocation((prev) => ({ ...prev, latitude: lat, longitude: lng }));
+    setLocation(reportLocation(lat, lng, place));
+    if (place) return;
+    const controller = new AbortController();
+    geocodingAbort.current = controller;
 
     try {
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+        { signal: controller.signal }
       );
       const data = await response.json();
 
+      if (attempt !== geocodingAttempt.current) return;
       if (data && data.address) {
         const addr = data.address;
         const newLocality =
@@ -408,11 +423,11 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
           '';
 
         const newCity =
-          addr.city || addr.town || addr.municipality || addr.village || 'Chennai';
+          addr.city || addr.town || addr.municipality || addr.village || '';
         const newDistrict =
           addr.state_district || addr.county || addr.district || newCity;
-        const newState = addr.state || 'Tamil Nadu';
-        const newCountry = addr.country || 'India';
+        const newState = addr.state || '';
+        const newCountry = addr.country || '';
 
         invalidateAttempt();
         setLocation({
@@ -426,9 +441,9 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
         });
       }
     } catch (err) {
-      console.error('Reverse geocoding failed');
+      // Address fields remain editable when reverse geocoding is unavailable.
     } finally {
-      setIsGeocoding(false);
+      if (attempt === geocodingAttempt.current) setIsGeocoding(false);
     }
   };
 
