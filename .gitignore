@@ -9,3 +9,4 @@ uploads/
 .vscode/
 .idea/
 backfill-coordinates-*.json
+.impeccable/
