@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { StatusBadge } from '../components/StatusBadge';
+import { IssueTab, matchesIssueTab } from '../utils/citizenUpdates';
 import { Issue } from '../types';
 import { issueAPI } from '../services/api';
 import {
@@ -20,6 +22,7 @@ export const MyIssues: React.FC = () => {
   const [allIssues, setAllIssues] = useState<Issue[]>([]);
   const [myIssues, setMyIssues] = useState<Issue[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [tab, setTab] = useState<IssueTab>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'upvotes'>('newest');
 
   useEffect(() => {
@@ -47,7 +50,7 @@ export const MyIssues: React.FC = () => {
     fetchData();
   }, [user]);
 
-  const sortedIssues = [...myIssues].sort((a, b) => {
+  const sortedIssues = myIssues.filter(issue => matchesIssueTab(issue, tab)).sort((a, b) => {
     if (sortBy === 'upvotes') {
       return b.upvotes - a.upvotes;
     }
@@ -110,6 +113,8 @@ export const MyIssues: React.FC = () => {
         </div>
       </div>
 
+      <div role="group" aria-label="Filter my reports" className="flex flex-wrap gap-2">{([['all', 'All'], ['open', 'Open'], ['terminal', 'Resolved/Closed']] as const).map(([value, label]) => <button key={value} aria-pressed={tab === value} onClick={() => setTab(value)} className={`min-h-11 px-4 py-2 rounded-lg text-sm font-semibold border ${tab === value ? 'bg-[#3F654C] text-white border-[#3F654C]' : 'bg-white text-[#3F654C] border-[#E6D8C3]'}`}>{label} ({myIssues.filter(issue => matchesIssueTab(issue, value)).length})</button>)}</div>
+      {!isLoading && myIssues.length > 0 && sortedIssues.length === 0 && <p role="status" className="p-6 bg-white rounded-xl border border-[#E6D8C3] text-sm text-[#6B6B65]">No reports in this group. Choose another tab to see your other reports.</p>}
       {/* Issues List */}
       {isLoading ? (
         <div className="flex justify-center items-center py-20">
@@ -160,6 +165,7 @@ export const MyIssues: React.FC = () => {
 
                   {/* Content */}
                   <div className="flex-1 space-y-2">
+                    <StatusBadge status={issue.status} />
                     <div className="flex items-center justify-between">
                       <span
                         className={`px-2.5 py-1 rounded-md text-xs font-bold text-white ${

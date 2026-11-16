@@ -1,5 +1,7 @@
 import React from 'react';
 import { ThumbsUp, MapPin, AlertTriangle, Clock, User, CheckCircle2, Navigation, Building, ExternalLink } from 'lucide-react';
+import { StatusBadge } from './StatusBadge';
+import { upvoteState, closedSupportMessage } from '../utils/upvoteState';
 import { UpvoteButton } from './UpvoteButton';
 import { Issue, SeverityType } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -16,8 +18,9 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const hasUpvoted = user ? issue.upvotedBy.some((id) => (typeof id === 'string' ? id === user.id || id === (user as any)._id : (id as any)._id === user.id || (id as any)._id === (user as any)._id)) : false;
+  const hasUpvoted = issue.hasUpvoted ?? false;
   const isQuotaExhausted = user ? user.upvotesLeft <= 0 : false;
+  const vote = upvoteState({ status: issue.status, hasUpvoted, remainingQuota: user?.upvotesLeft });
 
   const getSeverityBadgeClass = (severity: SeverityType) => {
     switch (severity) {
@@ -130,6 +133,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
       {/* Card Content Body */}
       <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
         <div className="space-y-2.5">
+          <StatusBadge status={issue.status} />
           {/* Location Breadcrumbs */}
           <div className="flex items-start gap-1.5 text-xs text-[#5D866C] font-semibold">
             <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" />
@@ -164,7 +168,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({ issue, onUpvote }) => {
           </div>
 
           <UpvoteButton issueId={issue._id} count={issue.upvotes} voted={hasUpvoted}
-            readOnly={issue.isSample} quotaExhausted={isQuotaExhausted} disabled={!user} onUpvote={onUpvote} />
+            readOnly={issue.isSample} quotaExhausted={isQuotaExhausted} disabled={!user || !vote.canUpvote} disabledReason={vote.reason === 'closed-to-support' ? closedSupportMessage(issue.status) : undefined} onUpvote={onUpvote} />
         </div>
       </div>
     </article>

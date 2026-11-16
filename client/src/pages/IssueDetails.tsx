@@ -11,6 +11,10 @@ import {
   Loader2,
   Share2,
 } from 'lucide-react';
+import { StatusBadge } from '../components/StatusBadge';
+import { CitizenIssueTimeline } from '../components/CitizenIssueTimeline';
+import { supportIssue } from '../services/citizenSupport';
+import { upvoteState, closedSupportMessage } from '../utils/upvoteState';
 import { UpvoteButton } from '../components/UpvoteButton';
 import { IssueSkeleton } from '../components/IssueSkeleton';
 import { Issue } from '../types';
@@ -52,11 +56,7 @@ export const IssueDetails: React.FC = () => {
     if (issue && params.get('action') === 'support') supportRef.current?.focus();
   }, [issue, params]);
 
-  const handleUpvote = async (issueId: string) => {
-    const res = await issueAPI.upvoteIssue(issueId);
-    setIssue(res.issue);
-    if (res.userQuota) updateUserQuota(res.userQuota);
-  };
+  const handleUpvote = (issueId: string) => supportIssue(issueId, { onIssue: setIssue, onQuota: updateUserQuota });
 
   if (isLoading) {
     return (
@@ -81,7 +81,8 @@ export const IssueDetails: React.FC = () => {
   }
 
   const authority = getResponsibleAuthority(issue.description, issue.location);
-  const isUpvotedByMe = user && issue.upvotedBy.some((id) => id === user._id || id === user.id);
+  const isUpvotedByMe = issue.hasUpvoted ?? false;
+  const vote = upvoteState({ status: issue.status, hasUpvoted: isUpvotedByMe, remainingQuota: user?.upvotesLeft });
 
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
@@ -124,6 +125,7 @@ export const IssueDetails: React.FC = () => {
           {/* Badges & Meta */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E6D8C3]">
             <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={issue.status} />
               <span
                 className={`px-3 py-1 rounded-full text-xs font-bold text-white ${
                   issue.severity === 'Critical'
@@ -191,8 +193,11 @@ export const IssueDetails: React.FC = () => {
 
             <UpvoteButton key={issue._id} ref={supportRef} issueId={issue._id} count={issue.upvotes}
               voted={!!isUpvotedByMe} readOnly={issue.isSample} quotaExhausted={!!user && user.upvotesLeft <= 0}
-              disabled={!user} onUpvote={handleUpvote} />
+              disabled={!user || !vote.canUpvote} disabledReason={vote.reason === 'closed-to-support' ? closedSupportMessage(issue.status) : undefined} onUpvote={handleUpvote} />
           </div>
+
+          {issue.resolution && (issue.status === 'Resolved' || issue.status === 'Closed') && <section className="p-4 rounded-xl bg-[#E9EFE9] text-[#2C4834] space-y-3" aria-labelledby="citizen-resolution-heading"><h2 id="citizen-resolution-heading" className="text-lg font-semibold">Resolution</h2>{issue.resolution.remarks && <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{issue.resolution.remarks}</p>}{issue.resolution.resolvedAt && <p className="text-xs">Resolved <time dateTime={issue.resolution.resolvedAt}>{new Date(issue.resolution.resolvedAt).toLocaleString()}</time></p>}{issue.resolution.evidenceUrl && <a href={resolveImageUrl(issue.resolution.evidenceUrl)} target="_blank" rel="noreferrer"><img src={resolveImageUrl(issue.resolution.evidenceUrl)} alt="Resolution evidence" className="max-h-80 max-w-full object-contain rounded-lg" /></a>}</section>}
+          <CitizenIssueTimeline issueId={issue._id} />
 
           {/* Location & Authority Breakdown Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">

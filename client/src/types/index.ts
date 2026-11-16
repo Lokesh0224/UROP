@@ -93,7 +93,6 @@ export interface Issue {
   severity: SeverityType;
   location: LocationData;
   upvotes: number;
-  upvotedBy: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -114,6 +113,8 @@ export interface UserQuotaUpdate {
 }
 
 export interface DuplicateMatch {
+  status?: IssueStatus;
+  supportClosed?: boolean;
   id: string;
   description: string;
   category: string;
@@ -152,7 +153,7 @@ export interface IssueEvent {
   actorId?: { name: string; role: UserRole } | null;
 }
 export type GovernmentSeverity = 'Low' | 'Medium' | 'High';
-export interface GovernmentIssue extends Omit<Issue, 'userId' | 'upvotedBy' | 'severity'> {
+export interface GovernmentIssue extends Omit<Issue, 'userId' | 'severity'> {
   userId: { name: string } | null;
   severity: GovernmentSeverity;
 }
@@ -160,3 +161,14 @@ export interface GovernmentIssueList {
   issues: GovernmentIssue[]; page: number; limit: number; total: number; totalPages: number;
 }
 export interface GovernmentIssueDetail { issue: GovernmentIssue; events: IssueEvent[] }
+
+// Public history deliberately has no actor name, ID or populated user object.
+export interface PublicIssueEvent {
+  type: 'created' | 'status_change' | 'official_comment' | 'resolution';
+  fromStatus?: IssueStatus;
+  toStatus?: IssueStatus;
+  message?: string;
+  evidenceUrl?: string;
+  createdAt: string;
+  actorRole: UserRole;
+}

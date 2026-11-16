@@ -304,7 +304,7 @@ export const Landing: React.FC = () => {
                 num: '04',
                 title: 'Support',
                 desc: 'Follow your reports',
-                longDesc: 'Find your reports in My Issues and support other residents. Repair status is not tracked by this version.',
+                longDesc: 'Find your reports in My Issues and support other residents. View recorded government updates on your reports.',
                 icon: CheckCircle2,
                 color: '#10B981',
                 bgColor: 'bg-emerald-500/10',
@@ -438,7 +438,7 @@ export const Landing: React.FC = () => {
                 <span className="text-xl font-bold text-gray-900 tracking-tight">Civic Sense</span>
               </div>
               <p className="text-sm text-gray-600 leading-relaxed max-w-sm">
-                A place for residents to record local problems and support existing reports. This version does not provide municipal dispatch or repair tracking.
+                A place for residents to record local problems and support existing reports. This version does not provide municipal dispatch.
               </p>
               <div className="text-xs text-gray-500">
                 Built for citizens • Connected to communities • Designed for action
@@ -484,8 +484,8 @@ export const Landing: React.FC = () => {
 
           <div className="grid md:grid-cols-3 gap-8 text-sm text-gray-700 leading-relaxed">
             <section id="reporting-guidance"><h3 className="font-bold text-gray-900 mb-2">Reporting guidance</h3><p>Describe the problem, choose its category and confirm its location. Review nearby matches. Support a matching report only if it describes the same problem. Do not use this service for emergencies; contact local emergency services directly.</p></section>
-            <section id="data-visibility"><h3 className="font-bold text-gray-900 mb-2">Photos, location and account data</h3><p>Your report description, location, photo, reporter name and email can be viewed by signed-in users. Uploaded photos are served through a URL that can be shared. Keep sensitive details out of reports and photos. Signing in stores a session token in this browser.</p><p className="mt-2">A published privacy policy and retention/deletion process are not provided in this version.</p></section>
-            <section id="service-limits"><h3 className="font-bold text-gray-900 mb-2">Service limits and help</h3><p>Civic Sense is a community reporting prototype. It has no verified municipal partnership, dispatch, repair status or response-time guarantee. Suggested departments are guidance, not confirmed assignments. No monitored support channel is configured in this version.</p></section>
+            <section id="data-visibility"><h3 className="font-bold text-gray-900 mb-2">Photos, location and account data</h3><p>Your report's description, location, photo and your name are public. Your email address is never shown. Uploaded photos are served through a URL that can be shared. Keep sensitive details out of reports and photos. Signing in stores a session token in this browser.</p><p className="mt-2">A published privacy policy and retention/deletion process are not provided in this version.</p></section>
+            <section id="service-limits"><h3 className="font-bold text-gray-900 mb-2">Service limits and help</h3><p>Civic Sense is a community reporting prototype. It has no verified municipal partnership, dispatch or response-time guarantee. Suggested departments are guidance, not confirmed assignments. No monitored support channel is configured in this version.</p></section>
           </div>
           <p className="mt-8 text-sm text-gray-600">Civic Sense · Community issue reporting</p>
         </div>

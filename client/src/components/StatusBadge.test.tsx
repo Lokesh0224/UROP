@@ -14,3 +14,5 @@ describe('status badges', () => {
     expect(new Set(variants).size).toBe(5);
   });
 });
+
+it('renders explicit undefined status as Reported', () => expect(renderToStaticMarkup(<StatusBadge status={undefined} />)).toContain('Reported'));

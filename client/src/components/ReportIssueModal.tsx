@@ -20,6 +20,8 @@ import { LocationPicker } from './map/LocationPicker';
 import { getResponsibleAuthority } from '../utils/authority';
 import { issueAPI, uploadAPI } from '../services/api';
 import { resolveImageUrl } from '../utils/image';
+import { SupportConflictError } from '../services/citizenSupport';
+import { closedSupportMessage } from '../utils/upvoteState';
 import { canSubmitAnyway, getApiErrorMessage, getBlockMessage, getUpvoteButtonState, meetsMinimumDescriptionLength, MIN_DESCRIPTION_LENGTH, shouldShowDuplicatePanel } from '../utils/duplicateFlow';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -589,6 +591,9 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
           ...current,
           matches: current.matches.map((item) => item.id === match.id ? { ...item, hasUpvoted: true } : item),
         } : current);
+      } else if (upvoteError?.response?.status === 409) {
+        const refreshed = err instanceof SupportConflictError ? err.issue : undefined;
+        setDuplicateResponse(current => current ? { ...current, matches: current.matches.map(item => item.id === match.id ? { ...item, supportClosed: true, status: refreshed?.status, hasUpvoted: refreshed?.hasUpvoted ?? false } : item) } : current);
       } else if (upvoteError?.response?.status === 403) {
         setLocalQuotaExhausted(true);
       }
@@ -1131,14 +1136,14 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               ) : <div className="space-y-3">
                 {duplicates.map((match) => {
                   const state = getUpvoteButtonState(match, quotaExhausted);
-                  const buttonText = state === 'own' ? 'You reported this' : state === 'already-upvoted' ? 'You already upvoted this' : state === 'quota-exhausted' ? 'Yearly upvote limit reached' : 'Upvote this report';
+                  const buttonText = state === 'own' ? 'You reported this' : state === 'already-upvoted' ? 'You already upvoted this' : state === 'quota-exhausted' ? 'Yearly upvote limit reached' : state === 'closed-to-support' ? 'Closed to support' : 'Upvote this report';
                   return <article key={match.id} className="p-3 rounded-xl border border-[#E6D8C3] bg-white flex gap-3">
                     {match.photoUrl && <img src={resolveImageUrl(match.photoUrl)} alt="Photo of the reported issue" className="w-20 h-20 object-cover rounded-lg" />}
                     <div className="min-w-0 flex-1 space-y-1">
                       <p className="text-sm text-[#2D2D2D]">{match.description}</p>
                       <p className="text-xs text-[#6B6B65]">About {Math.round(match.distanceMeters)} m away · {match.upvotes} upvotes · {new Date(match.createdAt).toLocaleDateString()}</p>
                       <span className="inline-block text-xs font-semibold text-[#5D866C]">{match.tier === 'high' ? 'Very similar' : 'Possibly similar'}</span>
-                      <div><button type="button" disabled={state !== 'available' || isLoading} onClick={() => handleDuplicateUpvote(match)} className="block px-3 py-1.5 bg-[#5D866C] text-white rounded-lg text-xs font-semibold disabled:opacity-50">{upvotingId === match.id ? 'Adding upvote…' : buttonText}</button></div>
+                      <div><button type="button" disabled={state !== 'available' || isLoading} aria-disabled={state !== 'available' || isLoading} aria-describedby={state === 'closed-to-support' ? `duplicate-support-${match.id}` : undefined} onClick={() => handleDuplicateUpvote(match)} className="block px-3 py-1.5 bg-[#5D866C] text-white rounded-lg text-xs font-semibold disabled:opacity-50">{upvotingId === match.id ? 'Adding upvote…' : buttonText}</button>{state === 'closed-to-support' && <p id={`duplicate-support-${match.id}`} className="mt-2 text-xs text-[#4B4B45]">{closedSupportMessage(match.status)}</p>}</div>
                     </div>
                   </article>;
                 })}

@@ -159,3 +159,15 @@ describe('minimum description length', () => {
     expect(meetsMinimumDescriptionLength(' '.repeat(40))).toBe(false);
   });
 });
+
+it('treats a missing match hasUpvoted as false', () => {
+  expect(getUpvoteButtonState({ ...match, hasUpvoted: undefined } as unknown as DuplicateMatch, false)).toBe('available');
+});
+it('blocks stale resolved/closed duplicate support even when quota and other rules permit it', () => {
+  for (const status of ['Resolved', 'Closed'] as const) expect(getUpvoteButtonState({ ...match, status }, false)).toBe('closed-to-support');
+  expect(getUpvoteButtonState({ ...match, supportClosed: true }, false)).toBe('closed-to-support');
+});
+
+it('guides users to recheck stale terminal matches instead of asking them to support disabled reports', () => {
+  expect(getBlockMessage({ ...response('high', 'ok'), matches: [{ ...match, supportClosed: true }] }, false)).toContain('Edit my report');
+});

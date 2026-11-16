@@ -1,3 +1,4 @@
+import { upvoteState } from './upvoteState';
 import { DuplicateCheckResponse, DuplicateMatch } from '../types';
 
 // Keep this value in sync with the backend MIN_DESCRIPTION_LENGTH environment variable.
@@ -11,12 +12,10 @@ export const shouldShowDuplicatePanel = (response: DuplicateCheckResponse): bool
   (response.tier === 'medium' || response.tier === 'high') &&
   response.matches.length > 0;
 
-export type UpvoteButtonState = 'own' | 'already-upvoted' | 'quota-exhausted' | 'available';
+export type UpvoteButtonState = 'own' | 'already-upvoted' | 'closed-to-support' | 'quota-exhausted' | 'available';
 export const getUpvoteButtonState = (match: DuplicateMatch, quotaExhausted: boolean): UpvoteButtonState => {
-  if (match.isOwn) return 'own';
-  if (match.hasUpvoted) return 'already-upvoted';
-  if (quotaExhausted) return 'quota-exhausted';
-  return 'available';
+  const decision = upvoteState({ status: match.status, hasUpvoted: match.hasUpvoted, isOwn: match.isOwn, blockOwn: true, remainingQuota: quotaExhausted ? 0 : 1, supportClosed: match.supportClosed });
+  return decision.reason ?? 'available';
 };
 
 export const canSubmitAnyway = (response: DuplicateCheckResponse, quotaExhausted: boolean): boolean => {
@@ -34,6 +33,7 @@ export const getBlockMessage = (
   const states = response.matches.map((match) => getUpvoteButtonState(match, quotaExhausted));
   if (states.includes('own')) return "You've already reported this issue.";
   if (states.includes('already-upvoted')) return "You've already upvoted a matching report.";
+  if (states.includes('closed-to-support') && !states.includes('available')) return 'Some matching reports no longer accept support. Choose Edit my report to check for current matches.';
   if (states.every((state) => state === 'quota-exhausted')) {
     return "You've used all your upvotes for this year. If this is a different issue you can still submit it.";
   }

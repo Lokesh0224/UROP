@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Issue, LocationFilters, SeverityType } from '../types';
+import { supportIssue } from '../services/citizenSupport';
 import { issueAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -94,16 +95,11 @@ export const Dashboard: React.FC = () => {
     return res.issue;
   };
 
-  const handleUpvoteIssue = async (issueId: string) => {
-    const res = await issueAPI.upvoteIssue(issueId);
-    if (res.userQuota) {
-      updateUserQuota(res.userQuota);
-    }
-    setIssues((prevIssues) =>
-      prevIssues.map((item) => (item._id === issueId ? res.issue : item))
-        .sort((a, b) => sortBy === 'upvotes' ? b.upvotes - a.upvotes : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    );
-  };
+  const handleUpvoteIssue = (issueId: string) => supportIssue(issueId, {
+    onQuota: updateUserQuota,
+    onIssue: updated => setIssues(previous => previous.map(item => item._id === issueId ? updated : item)
+      .sort((a, b) => sortBy === 'upvotes' ? b.upvotes - a.upvotes : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())),
+  });
 
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
 

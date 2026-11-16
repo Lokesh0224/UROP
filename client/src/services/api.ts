@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { DuplicateCheckResponse, Issue, LocationFilters, UserProfile, UserQuotaUpdate } from '../types';
+import { DuplicateCheckResponse, Issue, PublicIssueEvent, LocationFilters, UserProfile, UserQuotaUpdate } from '../types';
 
 const API_BASE = '/api';
 
@@ -48,6 +48,7 @@ export const authAPI = {
 };
 
 export const issueAPI = {
+  getEvents: async (issueId: string, signal?: AbortSignal) => (await api.get<PublicIssueEvent[]>(`/issues/${encodeURIComponent(issueId)}/events`, { signal })).data,
   checkDuplicates: async (data: { category: string; label: string; description: string; location: { latitude: number; longitude: number } }) => {
     const res = await api.post<DuplicateCheckResponse>('/issues/check-duplicates', data, { timeout: 10000 });
     return res.data;
