@@ -1,7 +1,7 @@
 import { RequestHandler, Response } from 'express';
 import { Issue, IIssue } from '../models/Issue.js';
 import { IssueEvent } from '../models/IssueEvent.js';
-import { OPEN_STATUS_FILTER, isTerminalIssue } from '../services/issueQuery.js';
+import { OPEN_STATUS_FILTER, isTerminalIssue, PUBLIC_REPORTER_FIELDS, publicIssue } from '../services/issueQuery.js';
 import { User, IUser } from '../models/User.js';
 import { AuthenticatedRequest, checkAnnualQuotaReset } from '../middleware/auth.js';
 import { defaultAiClient, AiClientError, AiClient } from '../services/aiClient.js';
@@ -138,11 +138,11 @@ export const createIssue = async (req: AuthenticatedRequest, res: Response): Pro
     user.postsCountYear += 1;
     await user.save();
 
-    const populatedIssue = await Issue.findById(newIssue._id).populate('userId', 'name email avatar');
+    const populatedIssue = await Issue.findById(newIssue._id).populate('userId', PUBLIC_REPORTER_FIELDS);
 
     res.status(201).json({
       message: 'Issue posted successfully',
-      issue: populatedIssue,
+      issue: publicIssue(populatedIssue, req.user?._id),
       userQuota: {
         postsCountYear: user.postsCountYear,
         upvotesCountYear: user.upvotesCountYear,
@@ -174,9 +174,9 @@ export const getIssues = async (req: AuthenticatedRequest, res: Response): Promi
 
     const issues = await Issue.find(filterQuery)
       .sort(sortOption)
-      .populate('userId', 'name email avatar');
+      .populate('userId', PUBLIC_REPORTER_FIELDS);
 
-    res.status(200).json(issues);
+    res.status(200).json(issues.map(issue => publicIssue(issue, req.user?._id)));
   } catch (error: any) {
     res.status(500).json({ message: 'Failed to fetch issues', error: error.message });
   }
@@ -185,12 +185,12 @@ export const getIssues = async (req: AuthenticatedRequest, res: Response): Promi
 export const getIssueById = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const issue = await Issue.findById(id).populate('userId', 'name email avatar');
+    const issue = await Issue.findById(id).populate('userId', PUBLIC_REPORTER_FIELDS);
     if (!issue) {
       res.status(404).json({ message: 'Issue not found' });
       return;
     }
-    res.status(200).json(issue);
+    res.status(200).json(publicIssue(issue, req.user?._id));
   } catch (error: any) {
     res.status(500).json({ message: 'Failed to fetch issue', error: error.message });
   }
@@ -270,11 +270,11 @@ export const upvoteIssue = async (req: AuthenticatedRequest, res: Response): Pro
       return;
     }
 
-    const populatedIssue = await updatedIssue.populate('userId', 'name email avatar');
+    const populatedIssue = await updatedIssue.populate('userId', PUBLIC_REPORTER_FIELDS);
 
     res.status(200).json({
       message: 'Upvoted successfully',
-      issue: populatedIssue,
+      issue: publicIssue(populatedIssue, req.user?._id),
       userQuota: {
         postsCountYear: reservedUser.postsCountYear,
         upvotesCountYear: reservedUser.upvotesCountYear,

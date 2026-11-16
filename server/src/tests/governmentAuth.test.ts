@@ -1,15 +1,18 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pbkdf2Sync } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 import express from 'express';
 import { createGovernmentLoginLimit } from '../middleware/governmentLoginLimit.js';
+import * as passwords from '../utils/password.js';
+import { dummyGovernmentPasswordHash } from '../services/governmentAuth.js';
 import { hashPassword } from '../utils/password.js';
 import { clearFixtures, setupGovernmentTest } from './governmentTestSupport.js';
 
 let env: Awaited<ReturnType<typeof setupGovernmentTest>>;
 const legacy = () => pbkdf2Sync('legacy-password', 'civic_sense_salt_2026', 1000, 64, 'sha512').toString('hex');
 beforeAll(async () => { env = await setupGovernmentTest(); });
+beforeEach(() => { env.resetLimiters(); });
 afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllEnvs(); await clearFixtures(); });
 afterAll(async () => { await env.close(); });
 describe('government password login', () => {
@@ -72,6 +75,25 @@ describe('government password login', () => {
   it.each(['GOV_LOGIN_MAX_ATTEMPTS', 'GOV_LOGIN_WINDOW_MS'])('refuses invalid configuration for %s', name => {
     vi.stubEnv(name, '-1');
     expect(() => createGovernmentLoginLimit()).toThrow(`${name} must be a positive integer.`);
+  });
+  it('uses a real cost-12 dummy comparison for unknown email', async () => {
+    const hash = await dummyGovernmentPasswordHash;
+    expect(/^\$2[aby]\$12\$/.test(hash)).toBe(true);
+    const compare = vi.spyOn(passwords, 'verifyPassword');
+    const res = await env.request('/api/government/auth/login', 'POST', { email: 'dummy@example.test', password: 'incorrect' });
+    expect(res.status).toBe(401);
+    expect(compare).toHaveBeenCalledWith('incorrect', hash);
+  });
+  it('limits one IP across rotating emails and resets limiter state for a fresh app instance', async () => {
+    vi.stubEnv('GOV_LOGIN_IP_MAX_ATTEMPTS', '3');
+    vi.stubEnv('GOV_LOGIN_IP_WINDOW_MS', '900000');
+    env.resetLimiters();
+    for (let i = 0; i < 3; i++) {
+      expect((await env.request('/api/government/auth/login', 'POST', { email: `rotate${i}@example.test`, password: 'incorrect' })).status).toBe(401);
+    }
+    expect((await env.request('/api/government/auth/login', 'POST', { email: 'another@example.test', password: 'incorrect' })).status).toBe(429);
+    env.resetLimiters();
+    expect((await env.request('/api/government/auth/login', 'POST', { email: 'another@example.test', password: 'incorrect' })).status).toBe(401);
   });
   it('limits at ten attempts, normalizes email and ignores spoofed forwarding headers by default', async () => {
     for (let i = 0; i < 10; i++) {

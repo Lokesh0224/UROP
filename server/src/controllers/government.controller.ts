@@ -33,6 +33,6 @@ export const comment = governmentHandler(async req => {
   return { event: { type: event.type, message: event.message, actorRole: event.actorRole, createdAt: event.createdAt } };
 }, 201);
 export const resolve = governmentHandler(async req => {
-  await resolveIssue(req.params.id, req.user._id, req.body);
+  await resolveIssue(req.params.id, req.user._id, req.body, req.app.locals.uploadsDirectory);
   return { issue: await governmentIssueById(req.params.id) };
 });

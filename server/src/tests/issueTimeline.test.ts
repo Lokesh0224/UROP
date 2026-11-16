@@ -23,7 +23,7 @@ describe('public timeline', () => {
     const detail = await env.request(`/api/government/issues/${issue._id}`, 'GET', undefined, users.governmentToken);
     expect(detail.body.events.map((e: any) => e.type)).toEqual(['created', 'status_change']);
     const publicDetail = await env.request(`/api/issues/${issue._id}`);
-    expect(publicDetail.body.userId.email).toBe('private@example.test');
+    expect(publicDetail.body.userId).not.toHaveProperty('email');
     expect(publicDetail.body).toHaveProperty('upvotedBy');
   });
   it('returns an empty list for samples even if events exist', async () => {

@@ -20,3 +20,13 @@ export const createGovernmentLoginLimit = () => rateLimit({
   legacyHeaders: false,
   message: { message: 'Too many login attempts. Please try again later.' },
 });
+
+// IP-only protection prevents rotating emails from bypassing the pair limiter.
+// No email-only limiter: it could lock the single government account out globally.
+export const createGovernmentIpLoginLimit = () => rateLimit({
+  windowMs: positiveInteger('GOV_LOGIN_IP_WINDOW_MS', 15 * 60 * 1000),
+  limit: positiveInteger('GOV_LOGIN_IP_MAX_ATTEMPTS', 50),
+  keyGenerator: req => ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown'),
+  standardHeaders: 'draft-8', legacyHeaders: false,
+  message: { message: 'Too many login attempts. Please try again later.' },
+});

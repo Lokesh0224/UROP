@@ -1,3 +1,4 @@
+import { canonicalEvidenceUrl } from './uploads.js';
 import mongoose from 'mongoose';
 import { Issue, IIssue } from '../models/Issue.js';
 import { IssueEvent } from '../models/IssueEvent.js';
@@ -12,7 +13,7 @@ export function messageText(value: unknown, min: number, field: string): string 
 }
 export function evidencePath(value: unknown): string | undefined {
   if (value === undefined) return undefined;
-  if (typeof value !== 'string') throw new IssueApiError(400, 'Invalid evidenceUrl.');
+  if (typeof value !== 'string' || value.length > 500) throw new IssueApiError(400, 'Invalid evidenceUrl.');
   // Decode repeatedly to reject encoded traversal, separators and query/fragment tricks.
   let decoded = value;
   try {
@@ -84,10 +85,14 @@ export async function addOfficialComment(id: string, actorId: mongoose.Types.Obj
   await getMutableIssue(id);
   return IssueEvent.create({ issueId: id, actorId, actorRole: 'government', type: 'official_comment', message });
 }
-export async function resolveIssue(id: string, actorId: mongoose.Types.ObjectId, body: any) {
+export async function resolveIssue(id: string, actorId: mongoose.Types.ObjectId, body: any, uploadsDirectory?: string) {
   validateIssueId(id);
   const remarks = messageText(body?.remarks, 10, 'remarks');
-  const evidenceUrl = evidencePath(body?.evidenceUrl);
+  let evidenceUrl = evidencePath(body?.evidenceUrl);
+  if (evidenceUrl !== undefined) {
+    try { evidenceUrl = await canonicalEvidenceUrl(evidenceUrl, uploadsDirectory); }
+    catch { throw new IssueApiError(400, 'Evidence must reference an existing evidence- file in uploads.'); }
+  }
   const before = await getMutableIssue(id);
   const from = before.status ?? 'Reported';
   if (!canTransition(from, 'Resolved')) throw new IssueApiError(409, `Cannot resolve issue from ${from}. Allowed next statuses: ${ALLOWED_TRANSITIONS[from].join(', ') || 'none'}.`);

@@ -942,7 +942,8 @@ describe('atomic upvote route behavior', () => {
     expect(body.message).toBe('Upvoted successfully');
     expect(body.issue.upvotes).toBe(1);
     expect(body.issue.upvotedBy).toHaveLength(1);
-    expect(body.issue.userId).toMatchObject({ name: 'Test User', email: expect.any(String) });
+    expect(body.issue.userId).toMatchObject({ name: 'Test User', avatar: expect.any(String) });
+    expect(body.issue.userId).not.toHaveProperty('email');
     expect(body.userQuota).toEqual({
       postsCountYear: 2,
       upvotesCountYear: 1,

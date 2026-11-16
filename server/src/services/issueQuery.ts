@@ -64,7 +64,11 @@ export async function listGovernmentIssues(query: Record<string, unknown>) {
   }
   if (filter.severity && !['Low', 'Medium', 'High'].includes(filter.severity)) throw new IssueApiError(400, 'Invalid severity.');
   const q = scalar(query, 'q');
-  if (q) filter.description = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+  if (q) {
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (escaped.length > 100) throw new IssueApiError(400, 'Escaped search query must be at most 100 characters.');
+    filter.description = { $regex: escaped, $options: 'i' };
+  }
   const sort = scalar(query, 'sort') ?? 'newest';
   const sorts: Record<string, any> = { newest: { createdAt: -1, _id: -1 }, oldest: { createdAt: 1, _id: 1 }, upvotes: { upvotes: -1, createdAt: -1, _id: -1 } };
   if (!Object.hasOwn(sorts, sort)) throw new IssueApiError(400, 'Invalid sort.');
@@ -89,4 +93,21 @@ export async function citizenEvents(id: string) {
   if (!issue) throw new IssueApiError(404, 'Issue not found');
   if (issue.isSample) return [];
   return IssueEvent.find({ issueId: id }).select(PUBLIC_EVENT_FIELDS).sort({ createdAt: 1, _id: 1 });
+}
+
+export const PUBLIC_REPORTER_FIELDS = 'name avatar';
+export function publicIssue(issue: any, viewerId?: unknown) {
+  if (!issue) return null;
+  const value = typeof issue.toObject === 'function' ? issue.toObject() : { ...issue };
+  if (value.userId && typeof value.userId === 'object' && 'name' in value.userId) {
+    value.userId = { _id: value.userId._id, name: value.userId.name, avatar: value.userId.avatar };
+  }
+  // Deprecated: retain upvotedBy until the citizen client migrates to hasUpvoted.
+  value.hasUpvoted = Boolean(viewerId && value.upvotedBy?.some((id: any) => String(id._id ?? id) === String(viewerId)));
+  value.status = value.status ?? 'Reported';
+  if (value.resolution) {
+    const { remarks, evidenceUrl, resolvedAt } = value.resolution;
+    value.resolution = { remarks, evidenceUrl, resolvedAt };
+  }
+  return value;
 }

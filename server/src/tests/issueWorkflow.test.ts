@@ -1,4 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { Issue } from '../models/Issue.js';
 import { IssueEvent } from '../models/IssueEvent.js';
 import { ALLOWED_TRANSITIONS, ISSUE_STATUSES } from '../services/issueStatus.js';
@@ -8,7 +10,7 @@ import { actors, clearFixtures, fixtureIssue, setupGovernmentTest } from './gove
 
 let env: Awaited<ReturnType<typeof setupGovernmentTest>>, users: Awaited<ReturnType<typeof actors>>;
 beforeAll(async () => { env = await setupGovernmentTest(); });
-beforeEach(async () => { users = await actors(); });
+beforeEach(async () => { users = await actors(); await writeFile(path.join(env.uploadsDirectory, 'evidence-repair.jpg'), Buffer.from([255, 216, 255])); });
 afterEach(async () => { vi.restoreAllMocks(); await clearFixtures(); });
 afterAll(async () => { await env.close(); });
 const transitions = ISSUE_STATUSES.flatMap(from => ISSUE_STATUSES.map(to => ({ from, to })));
@@ -107,13 +109,13 @@ describe('official comments', () => {
 describe('resolutions', () => {
   it.each(ISSUE_STATUSES)('resolves only from permitted source %s', async status => {
     const issue = await Issue.create(fixtureIssue(users.citizen._id, { status }));
-    const res = await env.request(`/api/government/issues/${issue._id}/resolve`, 'POST', { remarks: '  The road surface is fully repaired.  ', evidenceUrl: '/uploads/repair.jpg' }, users.governmentToken);
+    const res = await env.request(`/api/government/issues/${issue._id}/resolve`, 'POST', { remarks: '  The road surface is fully repaired.  ', evidenceUrl: '/uploads/evidence-repair.jpg' }, users.governmentToken);
     const allowed = status === 'Acknowledged' || status === 'In Progress';
     expect(res.status).toBe(allowed ? 200 : 409);
     if (allowed) {
-      expect(res.body.issue.resolution).toMatchObject({ remarks: 'The road surface is fully repaired.', evidenceUrl: '/uploads/repair.jpg', resolvedBy: String(users.official._id) });
+      expect(res.body.issue.resolution).toMatchObject({ remarks: 'The road surface is fully repaired.', evidenceUrl: '/api/uploads/evidence-repair.jpg', resolvedBy: String(users.official._id) });
       expect(res.body.issue.resolution.resolvedAt).toBeTruthy();
-      expect(await IssueEvent.findOne()).toMatchObject({ type: 'resolution', fromStatus: status, toStatus: 'Resolved', message: 'The road surface is fully repaired.', evidenceUrl: '/uploads/repair.jpg' });
+      expect(await IssueEvent.findOne()).toMatchObject({ type: 'resolution', fromStatus: status, toStatus: 'Resolved', message: 'The road surface is fully repaired.', evidenceUrl: '/api/uploads/evidence-repair.jpg' });
     }
   });
   it.each([undefined, '', ' too short ', 'x'.repeat(2001), 42])('rejects invalid remarks', async remarks => {
@@ -124,7 +126,7 @@ describe('resolutions', () => {
     const issue = await Issue.create(fixtureIssue(users.citizen._id, { status: 'Acknowledged' }));
     expect((await env.request(`/api/government/issues/${issue._id}/resolve`, 'POST', { remarks: 'The road has been repaired.', evidenceUrl }, users.governmentToken)).status).toBe(400);
   });
-  it.each([undefined, '/api/uploads/repair.jpg'])('accepts optional evidence %s', async evidenceUrl => {
+  it.each([undefined, '/api/uploads/evidence-repair.jpg'])('accepts optional evidence %s', async evidenceUrl => {
     const issue = await Issue.create(fixtureIssue(users.citizen._id, { status: 'In Progress' }));
     expect((await env.request(`/api/government/issues/${issue._id}/resolve`, 'POST', { remarks: 'The road has been repaired.', evidenceUrl }, users.governmentToken)).status).toBe(200);
   });

@@ -80,3 +80,16 @@ export const requireRole = (...roles: UserRole[]) => (
   }
   next();
 };
+
+// Public reads must not reset quotas or save the loaded user.
+export const optionalAuth = async (req: AuthenticatedRequest, _res: Response, next: NextFunction): Promise<void> => {
+  req.user = undefined;
+  const authorization = req.headers.authorization;
+  if (authorization?.startsWith('Bearer ')) {
+    try {
+      const decoded = jwt.verify(authorization.slice(7), JWT_SECRET) as { id: string };
+      req.user = await User.findById(decoded.id).select('-password') ?? undefined;
+    } catch { /* Invalid/expired credentials are anonymous for public reads. */ }
+  }
+  next();
+};

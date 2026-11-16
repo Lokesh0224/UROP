@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { createIssue, getIssues, getIssueById, upvoteIssue, getLocationTree, checkDuplicates } from '../controllers/issue.controller.js';
 import { validateIssueId } from '../services/issueQuery.js';
 import { getIssueEvents } from '../controllers/issueEvents.controller.js';
-import { protect, requireRole } from '../middleware/auth.js';
+import { protect, requireRole, optionalAuth } from '../middleware/auth.js';
 
 const router = Router();
 router.param('id', (req, res, next, id) => {
@@ -13,9 +13,9 @@ router.param('id', (req, res, next, id) => {
 router.get('/locations', getLocationTree);
 // /check-duplicates must be registered BEFORE /:id to prevent shadowing.
 router.post('/check-duplicates', protect, checkDuplicates);
-router.get('/', getIssues);
+router.get('/', optionalAuth, getIssues);
 router.get('/:id/events', getIssueEvents);
-router.get('/:id', getIssueById);
+router.get('/:id', optionalAuth, getIssueById);
 router.post('/', protect, requireRole('citizen'), createIssue);
 router.post('/:id/upvote', protect, requireRole('citizen'), upvoteIssue);
 

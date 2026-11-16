@@ -11,7 +11,7 @@ afterEach(clearFixtures);
 afterAll(async () => { await env.close(); });
 const protectedRoutes = [
   ['GET', '/issues'], ['GET', '/issues/:id'], ['PATCH', '/issues/:id/status'],
-  ['POST', '/issues/:id/comments'], ['POST', '/issues/:id/resolve'],
+  ['POST', '/issues/:id/comments'], ['POST', '/issues/:id/resolve'], ['POST', '/uploads/evidence'],
 ];
 const id = new mongoose.Types.ObjectId().toString();
 describe('government authorization and IDs', () => {
@@ -80,6 +80,12 @@ describe('government issue list and detail', () => {
   });
   it.each(['page=0', 'page=-1', 'page=1.5', 'page=NaN', 'limit=0', 'limit=-1', 'limit=bad', 'sort=bad', 'sort=toString', 'status=bad', 'severity=Critical', 'city[x]=a', 'page=1&page=2'])('rejects invalid list query %s', async query => {
     expect((await env.request(`/api/government/issues?${query}`, 'GET', undefined, users.governmentToken)).status).toBe(400);
+  });
+  it('caps escaped q length at 100 characters', async () => {
+    for (const [q, expected] of [['a'.repeat(100), 200], ['a'.repeat(101), 400], ['.'.repeat(50), 200], ['.'.repeat(51), 400]] as const) {
+      const res = await env.request(`/api/government/issues?${new URLSearchParams({ q })}`, 'GET', undefined, users.governmentToken);
+      expect(res.status).toBe(expected);
+    }
   });
   it('exposes reporter name only and actor name/role without private fields', async () => {
     const issue = await Issue.create(fixtureIssue(users.citizen._id, { upvotedBy: [users.citizen._id] }));

@@ -2,10 +2,17 @@ import { User } from '../models/User.js';
 import { checkAnnualQuotaReset, generateToken } from '../middleware/auth.js';
 import { hashPassword, isLegacyPasswordHash, verifyPassword } from '../utils/password.js';
 
+// Generate one real cost-12 hash per module lifetime, never once per request.
+export const dummyGovernmentPasswordHash = hashPassword('dummy-government-login-comparison');
+
 export const governmentLogin = async (email: unknown, password: unknown) => {
   if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) return null;
   let user = await User.findOne({ email: email.trim().toLowerCase() });
-  if (!user || user.role !== 'government' || !user.password || !await verifyPassword(password, user.password)) return null;
+  if (!user || user.role !== 'government' || !user.password) {
+    await verifyPassword(password, await dummyGovernmentPasswordHash);
+    return null;
+  }
+  if (!await verifyPassword(password, user.password)) return null;
   if (isLegacyPasswordHash(user.password)) {
     try {
       user.password = await hashPassword(password);

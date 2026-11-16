@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import path from 'path';
+import { mountUploadStatic } from './services/uploads.js';
 import { connectDB } from './config/db.js';
 import { seedDatabase } from './utils/seed.js';
 import governmentRoutes from './routes/government.routes.js';
@@ -17,7 +17,7 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Serve uploaded images statically
-app.use('/api/uploads', express.static(path.join(process.cwd(), 'uploads')));
+mountUploadStatic(app);
 
 // Health Check
 app.get('/api/health', (req, res) => {
