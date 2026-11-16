@@ -55,6 +55,7 @@ export interface LocationData {
 }
 
 export interface UserProfile {
+  role?: UserRole;
   id: string;
   _id: string;
   googleId: string;
@@ -77,6 +78,9 @@ export interface IssueUserSnippet {
 }
 
 export interface Issue {
+  status?: IssueStatus;
+  resolution?: IssueResolution;
+  hasUpvoted?: boolean;
   isSample?: boolean;
   _id: string;
   userId: IssueUserSnippet;
@@ -132,3 +136,27 @@ export interface DuplicateCheckResponse {
   bestScore: number | null;
   matches: DuplicateMatch[];
 }
+
+export type UserRole = 'citizen' | 'government';
+export const ISSUE_STATUSES = ['Reported', 'Acknowledged', 'In Progress', 'Resolved', 'Closed'] as const;
+export type IssueStatus = typeof ISSUE_STATUSES[number];
+export interface IssueResolution { remarks?: string; evidenceUrl?: string; resolvedAt?: string }
+export interface IssueEvent {
+  type: 'created' | 'status_change' | 'official_comment' | 'resolution';
+  fromStatus?: IssueStatus;
+  toStatus?: IssueStatus;
+  message?: string;
+  evidenceUrl?: string;
+  createdAt: string;
+  actorRole: UserRole;
+  actorId?: { name: string; role: UserRole } | null;
+}
+export type GovernmentSeverity = 'Low' | 'Medium' | 'High';
+export interface GovernmentIssue extends Omit<Issue, 'userId' | 'upvotedBy' | 'severity'> {
+  userId: { name: string } | null;
+  severity: GovernmentSeverity;
+}
+export interface GovernmentIssueList {
+  issues: GovernmentIssue[]; page: number; limit: number; total: number; totalPages: number;
+}
+export interface GovernmentIssueDetail { issue: GovernmentIssue; events: IssueEvent[] }

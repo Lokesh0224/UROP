@@ -15,3 +15,15 @@ describe('authentication continuation', () => {
   });
   it('defaults to the dashboard', () => expect(getAuthDestination('')).toBe('/dashboard'));
 });
+
+describe('government authentication continuation', () => {
+  it.each(['/government/dashboard', '/government/dashboard?status=Reported&page=2', '/government/issues/abc123'])('preserves %s', next => {
+    expect(getAuthDestination(new URLSearchParams({ next }).toString(), 'government')).toBe(next);
+  });
+  it.each(['/dashboard', '/login', '/government/login', 'https://evil.invalid', '//evil.invalid', '/government/issues/../login'])('sends unsafe/wrong-area destination %s to the government dashboard', next => {
+    expect(getAuthDestination(new URLSearchParams({ next }).toString(), 'government')).toBe('/government/dashboard');
+  });
+  it('does not route an authenticated citizen into government pages', () => {
+    expect(getAuthDestination('?next=%2Fgovernment%2Fdashboard', 'citizen')).toBe('/dashboard');
+  });
+});

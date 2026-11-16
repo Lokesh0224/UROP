@@ -12,18 +12,25 @@ import { Updates } from './pages/Updates';
 import { Profile } from './pages/Profile';
 import { Settings } from './pages/Settings';
 import { IssueDetails } from './pages/IssueDetails';
-import { getAuthDestination, loginUrl } from './utils/authNavigation';
+import { roleGuard, RouteArea } from './utils/roleGuard';
+import { GovernmentLayout } from './components/layout/GovernmentLayout';
+import { GovernmentLogin } from './pages/government/GovernmentLogin';
+import { GovernmentDashboard } from './pages/government/GovernmentDashboard';
+import { GovernmentIssueDetails } from './pages/government/GovernmentIssueDetails';
 import { Loader2 } from 'lucide-react';
 
 const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
   '102938475610-samplegoogleclientid.apps.googleusercontent.com';
 
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+const RouteGate: React.FC<{ children: React.ReactNode; area: RouteArea }> = ({ children, area }) => {
+  const { isAuthenticated, isLoading, role } = useAuth();
   const location = useLocation();
 
-  if (isLoading) {
+  const decision = roleGuard({ loading: isLoading, authenticated: isAuthenticated, role, area, path: location.pathname + location.search, search: location.search });
+  if (decision.kind === 'loading') {
+    // Login forms can remain mounted while restoring auth; redirects wait for restoration.
+    if (area === 'citizen-login' || area === 'government-login') return <>{children}</>;
     return (
       <div className="min-h-screen bg-[#F5F5F0] flex flex-col items-center justify-center space-y-4">
         <div className="w-12 h-12 rounded-2xl bg-[#5D866C] text-white flex items-center justify-center shadow-lg">
@@ -34,14 +41,11 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     );
   }
 
-  return isAuthenticated ? <>{children}</> : <Navigate to={loginUrl(location.pathname + location.search)} replace />;
+  return decision.kind === 'allow' ? <>{children}</> : <Navigate to={decision.to} replace />;
 };
 
-const AuthRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated } = useAuth();
-  const location = useLocation();
-  return isAuthenticated ? <Navigate to={getAuthDestination(location.search)} replace /> : <>{children}</>;
-};
+const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => <RouteGate area="citizen">{children}</RouteGate>;
+const AuthRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => <RouteGate area="citizen-login">{children}</RouteGate>;
 
 export const App: React.FC = () => {
   return (
@@ -50,7 +54,10 @@ export const App: React.FC = () => {
         <BrowserRouter>
           <Routes>
             {/* Public Routes */}
-            <Route path="/" element={<Landing />} />
+            <Route path="/" element={<RouteGate area="landing"><Landing /></RouteGate>} />
+            <Route path="/government/login" element={<RouteGate area="government-login"><GovernmentLogin /></RouteGate>} />
+            <Route path="/government/dashboard" element={<RouteGate area="government"><GovernmentLayout><GovernmentDashboard /></GovernmentLayout></RouteGate>} />
+            <Route path="/government/issues/:id" element={<RouteGate area="government"><GovernmentLayout><GovernmentIssueDetails /></GovernmentLayout></RouteGate>} />
             <Route
               path="/login"
               element={

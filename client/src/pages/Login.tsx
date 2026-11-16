@@ -72,6 +72,7 @@ export const Login: React.FC = () => {
     <div style={styles.page}>
       <div style={styles.card} className="auth-card">
         <Link to="/" className="self-start text-sm text-[#3F654C] underline mb-5">Back to Civic Sense</Link>
+        <Link to="/government/login" className="self-start text-sm text-[#3F654C] underline mb-5">Government portal</Link>
         {/* Logo + Brand */}
         <div style={styles.brand}>
           <img src="/app-logo.png" alt="Civic Sense logo" width={48} height={48} style={{ width: 48, height: 48, objectFit: 'contain', flexShrink: 0 }} />

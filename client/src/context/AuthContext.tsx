@@ -1,10 +1,13 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { UserProfile, UserQuotaUpdate } from '../types';
+import { UserProfile, UserQuotaUpdate, UserRole } from '../types';
+import { governmentAPI, GOVERNMENT_SESSION_EXPIRED } from '../services/governmentApi';
 import { authAPI } from '../services/api';
 
 interface AuthContextType {
   user: UserProfile | null;
   token: string | null;
+  role?: UserRole;
+  loginWithGovernment: (email: string, password: string) => Promise<void>;
   isAuthenticated: boolean;
   isLoading: boolean;
   loginWithGoogleToken: (credential: string) => Promise<void>;
@@ -26,10 +29,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       if (token) {
         const data = await authAPI.getMe();
-        setUser(data.user);
+        if (localStorage.getItem('civic_token') === token) setUser(data.user);
       }
     } catch (err) {
-      console.error('Failed to fetch authenticated user profile', err);
+      // Never log an Axios error object: it can contain the Authorization header.
+      if (localStorage.getItem('civic_token') !== token) return;
       localStorage.removeItem('civic_token');
       setToken(null);
       setUser(null);
@@ -45,6 +49,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setIsLoading(false);
     }
   }, [token]);
+
+  useEffect(() => {
+    const expired = () => { setToken(null); setUser(null); setIsLoading(false); };
+    window.addEventListener(GOVERNMENT_SESSION_EXPIRED, expired);
+    return () => window.removeEventListener(GOVERNMENT_SESSION_EXPIRED, expired);
+  }, []);
+
+  const loginWithGovernment = async (email: string, password: string) => {
+    const data = await governmentAPI.login(email, password);
+    localStorage.setItem('civic_token', data.token);
+    setToken(data.token); setUser(data.user);
+  };
 
   const loginWithGoogleToken = async (credential: string) => {
     setIsLoading(true);
@@ -105,6 +121,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       value={{
         user,
         token,
+        role: user ? user.role ?? 'citizen' : undefined,
+        loginWithGovernment,
         isAuthenticated: !!user,
         isLoading,
         loginWithGoogleToken,

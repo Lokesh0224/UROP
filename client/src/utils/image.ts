@@ -17,5 +17,8 @@ export const resolveImageUrl = (url?: string | null): string => {
       ? 'http://localhost:5000'
       : window.location.origin);
 
-  return `${backendBase}${normalizedUrl}`;
+  // Upload paths already carry their API prefix when needed. Avoid /api/api/uploads
+  // when deployments configure VITE_API_URL as an API base rather than an origin.
+  const imageBase = /^\/(?:api\/)?uploads\//.test(normalizedUrl) ? backendBase.replace(/\/api$/, '') : backendBase;
+  return `${imageBase}${normalizedUrl}`;
 };
