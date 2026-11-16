@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldAlert, LogOut, User as UserIcon, Sparkles } from 'lucide-react';
+import { LogOut, User as UserIcon, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const Navbar: React.FC = () => {
@@ -10,9 +10,11 @@ export const Navbar: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand Logo & Name */}
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-[#5D866C] flex items-center justify-center text-white shadow-md">
-            <ShieldAlert className="w-6 h-6" />
-          </div>
+          <img
+            src="/app-logo.png"
+            alt="Civic Sense logo"
+            className="w-10 h-10 object-contain"
+          />
           <div>
             <h1 className="text-xl font-bold text-[#2B2B28] tracking-tight flex items-center gap-2">
               Civic Sense

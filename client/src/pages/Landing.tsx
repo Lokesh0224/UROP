@@ -4,7 +4,6 @@ import { selectVisibleIssue } from '../utils/mapSelection';
 import { loginUrl } from '../utils/authNavigation';
 import { useNavigate } from 'react-router-dom';
 import {
-  ShieldAlert,
   ArrowRight,
   Sparkles,
   MapPin,
@@ -46,9 +45,7 @@ export const Landing: React.FC = () => {
           <div className="flex items-center justify-between h-16 sm:h-20">
             {/* Logo */}
             <a href="#main-content" aria-label="Civic Sense home" className="flex items-center space-x-3 group">
-              <div className="w-10 h-10 rounded-2xl bg-[#4A6E57] flex items-center justify-center text-white shadow-md shadow-[#5D866C]/20 group-hover:scale-105 transition-transform">
-                <ShieldAlert className="w-5 h-5" strokeWidth={2.4} />
-              </div>
+              <img src="/app-logo.png" alt="Civic Sense logo" width={40} height={40} className="w-10 h-10 shrink-0 object-contain" />
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xl font-bold text-gray-900 tracking-tight">Civic Sense</span>
@@ -437,9 +434,7 @@ export const Landing: React.FC = () => {
             {/* Column 1: Brand (col-span-2) */}
             <div className="col-span-2 space-y-4">
               <div className="flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-xl bg-[#4A6E57] flex items-center justify-center text-white shadow-md">
-                  <ShieldAlert className="w-5 h-5" strokeWidth={2.4} />
-                </div>
+                <img src="/app-logo.png" alt="Civic Sense logo" width={36} height={36} className="w-9 h-9 shrink-0 object-contain" />
                 <span className="text-xl font-bold text-gray-900 tracking-tight">Civic Sense</span>
               </div>
               <p className="text-sm text-gray-600 leading-relaxed max-w-sm">

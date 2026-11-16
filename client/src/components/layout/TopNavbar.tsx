@@ -23,9 +23,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onMenuClick }) => {
 
       {/* Logo */}
       <div className="flex items-center space-x-2">
-        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#5D866C] to-[#7A9D84] flex items-center justify-center shadow-sm">
-          <span className="text-white text-sm font-bold">CS</span>
-        </div>
+        <img src="/app-logo.png" alt="Civic Sense logo" width={32} height={32} className="w-8 h-8 shrink-0 object-contain" />
         <span className="hidden sm:block text-base font-bold text-[#2D2D2D]">Civic Sense</span>
       </div>
 

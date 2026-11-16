@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
-import { Eye, EyeOff, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getAuthDestination } from '../utils/authNavigation';
 import { useAuth } from '../context/AuthContext';
@@ -74,9 +74,7 @@ export const Login: React.FC = () => {
         <Link to="/" className="self-start text-sm text-[#3F654C] underline mb-5">Back to Civic Sense</Link>
         {/* Logo + Brand */}
         <div style={styles.brand}>
-          <div style={styles.logoRing}>
-            <ShieldCheck size={22} color="#5D866C" strokeWidth={2.2} />
-          </div>
+          <img src="/app-logo.png" alt="Civic Sense logo" width={48} height={48} style={{ width: 48, height: 48, objectFit: 'contain', flexShrink: 0 }} />
           <h1 style={styles.appName}>Civic Sense</h1>
         </div>
 
@@ -267,16 +265,6 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     gap: '8px',
     marginBottom: '20px',
-  },
-  logoRing: {
-    width: '36px',
-    height: '36px',
-    borderRadius: '10px',
-    border: '1.5px solid #D1FAE5',
-    backgroundColor: '#F0FDF4',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   appName: {
     fontSize: '17px',
