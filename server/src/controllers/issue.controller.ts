@@ -1,5 +1,7 @@
 import { RequestHandler, Response } from 'express';
 import { Issue, IIssue } from '../models/Issue.js';
+import { IssueEvent } from '../models/IssueEvent.js';
+import { OPEN_STATUS_FILTER, isTerminalIssue } from '../services/issueQuery.js';
 import { User, IUser } from '../models/User.js';
 import { AuthenticatedRequest, checkAnnualQuotaReset } from '../middleware/auth.js';
 import { defaultAiClient, AiClientError, AiClient } from '../services/aiClient.js';
@@ -120,6 +122,18 @@ export const createIssue = async (req: AuthenticatedRequest, res: Response): Pro
       upvotedBy: [],
     });
 
+    try {
+      await IssueEvent.create({
+        issueId: newIssue._id,
+        actorId: user._id,
+        actorRole: user.role,
+        type: 'created',
+        toStatus: 'Reported',
+      });
+    } catch {
+      console.error(JSON.stringify({ event: 'issue_created_event_failed', issueId: String(newIssue._id) }));
+    }
+
     // Increment user post quota count
     user.postsCountYear += 1;
     await user.save();
@@ -214,6 +228,10 @@ export const upvoteIssue = async (req: AuthenticatedRequest, res: Response): Pro
       { new: true },
     );
     if (!reservedUser) {
+      if (await isTerminalIssue(id)) {
+        res.status(409).json({ message: 'Resolved or closed issues cannot be upvoted.' });
+        return;
+      }
       res.status(403).json({
         message: `Quota Exceeded: You have reached your maximum limit of ${YEARLY_QUOTA_LIMIT} upvotes for this calendar year.`,
         quotaType: 'UPVOTES',
@@ -225,7 +243,7 @@ export const upvoteIssue = async (req: AuthenticatedRequest, res: Response): Pro
     let updatedIssue: IIssue | null;
     try {
       updatedIssue = await Issue.findOneAndUpdate(
-        { _id: id, upvotedBy: { $ne: reservedUser._id } },
+        { ...OPEN_STATUS_FILTER, _id: id, upvotedBy: { $ne: reservedUser._id } },
         {
           $addToSet: { upvotedBy: reservedUser._id },
           $inc: { upvotes: 1 },
@@ -242,6 +260,10 @@ export const upvoteIssue = async (req: AuthenticatedRequest, res: Response): Pro
       const issueExists = await Issue.exists({ _id: id });
       if (!issueExists) {
         res.status(404).json({ message: 'Issue not found' });
+        return;
+      }
+      if (await isTerminalIssue(id)) {
+        res.status(409).json({ message: 'Resolved or closed issues cannot be upvoted.' });
         return;
       }
       res.status(400).json({ message: 'You have already upvoted this issue' });
@@ -378,6 +400,7 @@ export function createCheckDuplicatesHandler(aiClient: AiClient = defaultAiClien
   // Exact category + label match, within DUPLICATE_RADIUS_METERS using $near.
   // Do NOT use $near inside countDocuments or aggregation.
   const candidates = await Issue.find({
+    ...OPEN_STATUS_FILTER,
     isSample: { $ne: true },
     category: trimmedCategory,
     label: trimmedLabel,

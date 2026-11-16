@@ -1065,3 +1065,57 @@ describe('atomic upvote route behavior', () => {
     }
   });
 });
+
+describe('status-aware duplicates and upvotes', () => {
+  it.each(['Resolved', 'Closed'])('excludes %s candidates', async status => {
+    const userId = await createUser();
+    const id = await seedIssue('Existing road damage near the main bus stop');
+    await Issue.updateOne({ _id: id }, { $set: { status } });
+    const scoreDuplicates = vi.fn();
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+    await createCheckDuplicatesHandler({ scoreDuplicates })({ user: { _id: userId }, body: validCheckBody() } as never, res as never, vi.fn());
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ candidateCount: 0 }));
+    expect(scoreDuplicates).not.toHaveBeenCalled();
+  });
+  it('includes a candidate with no stored status', async () => {
+    const userId = await createUser();
+    const id = await seedIssue('Existing road damage near the main bus stop');
+    await Issue.updateOne({ _id: id }, { $unset: { status: 1 } });
+    const { body } = await runCheck(validCheckBody(), userId, fakeFetch([{ id, index: 0, score: 0.9 }]));
+    expect(body['candidateCount']).toBe(1);
+    expect(body['tier']).toBe('high');
+  });
+  it.each(['Resolved', 'Closed'])('returns 409 for %s and refunds quota', async status => {
+    const userId = await createUser();
+    const id = await seedIssue('Existing road damage near the main bus stop');
+    await Issue.updateOne({ _id: id }, { $set: { status } });
+    const before = await User.findById(userId);
+    const issueBefore = await Issue.findById(id);
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+    await upvoteIssue({ user: before, params: { id } } as never, res as never);
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({ message: 'Resolved or closed issues cannot be upvoted.' });
+    expect((await User.findById(userId))?.upvotesCountYear).toBe(before?.upvotesCountYear);
+    expect((await Issue.findById(id))?.upvotes).toBe(issueBefore?.upvotes);
+  });
+  it.each(['Resolved', 'Closed'])('returns 409 for %s even when annual quota is exhausted', async status => {
+    const userId = await createUser();
+    const id = await seedIssue('Existing road damage near the main bus stop');
+    await User.updateOne({ _id: userId }, { $set: { upvotesCountYear: YEARLY_QUOTA_LIMIT } });
+    await Issue.updateOne({ _id: id }, { $set: { status } });
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+    await upvoteIssue({ user: await User.findById(userId), params: { id } } as never, res as never);
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect((await User.findById(userId))?.upvotesCountYear).toBe(YEARLY_QUOTA_LIMIT);
+  });
+  it('accepts an upvote on a legacy issue without a stored status', async () => {
+    const userId = await createUser();
+    const id = await seedIssue('Existing road damage near the main bus stop');
+    await Issue.updateOne({ _id: id }, { $unset: { status: 1 } });
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+    await upvoteIssue({ user: await User.findById(userId), params: { id } } as never, res as never);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect((await User.findById(userId))?.upvotesCountYear).toBe(1);
+  });
+});

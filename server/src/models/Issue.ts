@@ -1,3 +1,4 @@
+import { ISSUE_STATUSES, IssueStatus } from '../services/issueStatus.js';
 import mongoose, { Schema, Document } from 'mongoose';
 
 export type SeverityType = 'Low' | 'Medium' | 'High';
@@ -19,6 +20,14 @@ export interface IIssue extends Document {
   userId: mongoose.Types.ObjectId;
   photoUrl?: string;
   isSample: boolean;
+  status: IssueStatus;
+  municipalityId?: mongoose.Types.ObjectId | null;
+  resolution?: {
+    remarks?: string;
+    evidenceUrl?: string;
+    resolvedAt?: Date;
+    resolvedBy?: mongoose.Types.ObjectId;
+  };
   /** Primary category (main tier) */
   category: string;
   /** Secondary label (sub-tier) */
@@ -79,6 +88,17 @@ const IssueSchema: Schema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     photoUrl: { type: String, required: false, default: '' },
+    status: { type: String, enum: ISSUE_STATUSES, default: 'Reported', index: true },
+    municipalityId: { type: Schema.Types.ObjectId, default: null },
+    resolution: {
+      type: new Schema({
+        remarks: String,
+        evidenceUrl: String,
+        resolvedAt: Date,
+        resolvedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+      }, { _id: false }),
+      required: false,
+    },
     isSample: { type: Boolean, default: false },
     /** Primary category (main tier, e.g. "Infrastructure & Roads") */
     category: { type: String, required: true, trim: true, index: true },

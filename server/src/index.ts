@@ -1,14 +1,13 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import path from 'path';
 import { connectDB } from './config/db.js';
 import { seedDatabase } from './utils/seed.js';
+import governmentRoutes from './routes/government.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import issueRoutes from './routes/issue.routes.js';
 import uploadRoutes from './routes/upload.routes.js';
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -26,6 +25,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // API Routes
+app.use('/api/government', governmentRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/issues', issueRoutes);
 app.use('/api/upload', uploadRoutes);

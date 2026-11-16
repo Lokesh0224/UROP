@@ -1,7 +1,12 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
+export const USER_ROLES = ['citizen', 'government'] as const;
+export type UserRole = typeof USER_ROLES[number];
+
 export interface IUser extends Document {
   _id: mongoose.Types.ObjectId;
+  role: UserRole;
+  municipalityId?: mongoose.Types.ObjectId | null;
   googleId?: string;
   name: string;
   email: string;
@@ -16,6 +21,8 @@ export interface IUser extends Document {
 
 const UserSchema: Schema = new Schema(
   {
+    role: { type: String, enum: USER_ROLES, default: 'citizen' },
+    municipalityId: { type: Schema.Types.ObjectId, default: null },
     googleId: { type: String, unique: true, sparse: true },
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },

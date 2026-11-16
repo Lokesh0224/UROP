@@ -1,15 +1,22 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { User } from '../models/User.js';
+import { User, UserRole } from '../models/User.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'civic_sense_secret_key_2026';
+const configuredSecret = process.env.JWT_SECRET;
+if (!configuredSecret && process.env.NODE_ENV === 'production') {
+  throw new Error('JWT_SECRET is required in production');
+}
+if (!configuredSecret && process.env.NODE_ENV !== 'production') {
+  console.warn('JWT_SECRET is missing; using development fallback.');
+}
+const JWT_SECRET = configuredSecret || 'civic_sense_secret_key_2026';
 
 export interface AuthenticatedRequest extends Request {
   user?: any;
 }
 
-export const generateToken = (userId: string): string => {
-  return jwt.sign({ id: userId }, JWT_SECRET, { expiresIn: '30d' });
+export const generateToken = (userId: string, expiresIn: jwt.SignOptions['expiresIn'] = '30d'): string => {
+  return jwt.sign({ id: userId }, JWT_SECRET, { expiresIn });
 };
 
 export const checkAnnualQuotaReset = async (user: any): Promise<any> => {
@@ -58,4 +65,18 @@ export const protect = async (
     res.status(401).json({ message: 'Not authorized, no token provided' });
     return;
   }
+};
+
+export const requireRole = (...roles: UserRole[]) => (
+  req: AuthenticatedRequest, res: Response, next: NextFunction,
+): void => {
+  if (!req.user) {
+    res.status(401).json({ message: 'Authentication required' });
+    return;
+  }
+  if (!roles.includes(req.user.role)) {
+    res.status(403).json({ message: 'Forbidden' });
+    return;
+  }
+  next();
 };

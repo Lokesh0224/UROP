@@ -1,14 +1,10 @@
 import { Response } from 'express';
 import { OAuth2Client } from 'google-auth-library';
-import crypto from 'crypto';
+import { hashPassword, verifyPassword, isLegacyPasswordHash } from '../utils/password.js';
 import { User } from '../models/User.js';
 import { generateToken, AuthenticatedRequest, checkAnnualQuotaReset } from '../middleware/auth.js';
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-
-const hashPassword = (password: string): string => {
-  return crypto.pbkdf2Sync(password, 'civic_sense_salt_2026', 1000, 64, 'sha512').toString('hex');
-};
 
 export const register = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
@@ -33,10 +29,11 @@ export const register = async (req: AuthenticatedRequest, res: Response): Promis
     }
 
     const currentYear = new Date().getFullYear();
-    const hashedPassword = hashPassword(password);
+    const hashedPassword = await hashPassword(password);
     const defaultAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=5D866C&color=fff`;
 
     const user = await User.create({
+      role: 'citizen',
       name: name.trim(),
       email: normalizedEmail,
       password: hashedPassword,
@@ -56,6 +53,7 @@ export const register = async (req: AuthenticatedRequest, res: Response): Promis
         name: user.name,
         email: user.email,
         avatar: user.avatar,
+        role: user.role,
         postsCountYear: user.postsCountYear,
         upvotesCountYear: user.upvotesCountYear,
         lastResetYear: user.lastResetYear,
@@ -80,20 +78,28 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
     const normalizedEmail = email.toLowerCase().trim();
     let user = await User.findOne({ email: normalizedEmail });
 
-    if (!user) {
+    if (!user || user.role === 'government') {
       res.status(400).json({ message: 'Invalid email or password' });
       return;
     }
 
     if (user.password) {
-      const hashedPassword = hashPassword(password);
-      if (user.password !== hashedPassword) {
+      if (!await verifyPassword(password, user.password)) {
         res.status(400).json({ message: 'Invalid email or password' });
         return;
       }
     } else {
       res.status(400).json({ message: 'This account uses Google Sign-In. Please sign in with Google.' });
       return;
+    }
+
+    if (user.password && isLegacyPasswordHash(user.password)) {
+      try {
+        user.password = await hashPassword(password);
+        await user.save();
+      } catch {
+        console.error('Password hash upgrade failed; login will continue.');
+      }
     }
 
     user = await checkAnnualQuotaReset(user);
@@ -113,6 +119,7 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
         name: user.name,
         email: user.email,
         avatar: user.avatar,
+        role: user.role,
         postsCountYear: user.postsCountYear,
         upvotesCountYear: user.upvotesCountYear,
         lastResetYear: user.lastResetYear,
@@ -161,6 +168,11 @@ export const googleAuth = async (req: AuthenticatedRequest, res: Response): Prom
     let user = await User.findOne({ $or: [{ googleId }, { email }] });
     const currentYear = new Date().getFullYear();
 
+    if (user?.role === 'government') {
+      res.status(403).json({ message: 'Unable to sign in with Google.' });
+      return;
+    }
+
     if (!user) {
       user = await User.create({
         googleId,
@@ -196,6 +208,7 @@ export const googleAuth = async (req: AuthenticatedRequest, res: Response): Prom
         name: user.name,
         email: user.email,
         avatar: user.avatar,
+        role: user.role,
         postsCountYear: user.postsCountYear,
         upvotesCountYear: user.upvotesCountYear,
         lastResetYear: user.lastResetYear,
@@ -235,6 +248,7 @@ export const getMe = async (req: AuthenticatedRequest, res: Response): Promise<v
         name: user.name,
         email: user.email,
         avatar: user.avatar,
+        role: user.role,
         postsCountYear: user.postsCountYear,
         upvotesCountYear: user.upvotesCountYear,
         lastResetYear: user.lastResetYear,
