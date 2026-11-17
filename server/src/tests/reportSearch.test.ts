@@ -1,0 +1,47 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { Issue } from '../models/Issue.js';
+import { actors, clearFixtures, fixtureIssue, setupGovernmentTest } from './governmentTestSupport.js';
+
+let env: Awaited<ReturnType<typeof setupGovernmentTest>>;
+beforeAll(async () => { env = await setupGovernmentTest(); });
+afterEach(clearFixtures);
+afterAll(async () => { await env?.close(); });
+
+describe('report search', () => {
+  it('matches words across description, category and location, with the same results in the feed', async () => {
+    const user = await actors();
+    const match = await Issue.create(fixtureIssue(user.citizen._id));
+    await Issue.create(fixtureIssue(user.citizen._id, { description: 'Overflowing garbage bins beside the market.', category: 'Sanitation', label: 'Waste' }));
+    for (const path of ['/api/issues/search?q=POTHOLE%20adyar', '/api/issues?q=POTHOLE%20adyar']) {
+      const res = await env.request(path);
+      expect(res.status).toBe(200);
+      expect(res.body.map((item: any) => item._id)).toEqual([String(match._id)]);
+    }
+  });
+  it('treats regex characters as literal search text', async () => {
+    const user = await actors();
+    await Issue.create(fixtureIssue(user.citizen._id, { description: 'A damaged [pump] near the main road.' }));
+    expect((await env.request('/api/issues/search?q=%5Bpump%5D')).body).toHaveLength(1);
+    expect((await env.request('/api/issues/search?q=.*')).body).toEqual([]);
+  });
+  it('returns at most five real reports and excludes private account fields', async () => {
+    const user = await actors();
+    await Issue.insertMany(Array.from({ length: 7 }, (_, index) => fixtureIssue(user.citizen._id, { description: `Road damage at bus stop number ${index}.` })));
+    await Issue.create(fixtureIssue(user.citizen._id, { isSample: true }));
+    const res = await env.request('/api/issues/search?q=road');
+    expect(res.body).toHaveLength(5);
+    for (const item of res.body) {
+      expect(item.userId).toBeUndefined();
+      expect(item.email).toBeUndefined();
+      expect(item.location.latitude).toBeUndefined();
+    }
+  });
+  it('rejects oversized or structured queries', async () => {
+    for (const route of ['/api/issues/search', '/api/issues']) {
+      for (const query of ['q=' + 'a'.repeat(101), 'q[]=road']) expect((await env.request(`${route}?${query}`)).status).toBe(400);
+    }
+  });
+  it('does not return arbitrary suggestions for an empty or one-character query', async () => {
+    for (const query of ['', '?q=a', '?q=%20%20']) expect((await env.request('/api/issues/search' + query)).body).toEqual([]);
+  });
+});

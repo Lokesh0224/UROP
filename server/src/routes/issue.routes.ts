@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createIssue, getIssues, getIssueById, upvoteIssue, getLocationTree, checkDuplicates } from '../controllers/issue.controller.js';
+import { createIssue, getIssues, getIssueById, upvoteIssue, getLocationTree, checkDuplicates, searchReports } from '../controllers/issue.controller.js';
 import { validateIssueId } from '../services/issueQuery.js';
 import { getIssueEvents } from '../controllers/issueEvents.controller.js';
 import { protect, requireRole, optionalAuth } from '../middleware/auth.js';
@@ -10,6 +10,7 @@ router.param('id', (req, res, next, id) => {
   catch { res.status(400).json({ message: 'Invalid issue ID.' }); }
 });
 
+router.get('/search', searchReports);
 router.get('/locations', getLocationTree);
 // /check-duplicates must be registered BEFORE /:id to prevent shadowing.
 router.post('/check-duplicates', protect, checkDuplicates);

@@ -1,3 +1,5 @@
+import { reportSearchQuery } from '../services/reportSearch.js';
+import { IssueApiError } from '../services/issueQuery.js';
 import { RequestHandler, Response } from 'express';
 import { Issue, IIssue } from '../models/Issue.js';
 import { IssueEvent } from '../models/IssueEvent.js';
@@ -159,7 +161,7 @@ export const getIssues = async (req: AuthenticatedRequest, res: Response): Promi
   try {
     const { country, state, district, city, locality, sortBy = 'upvotes' } = req.query;
 
-    const filterQuery: any = {};
+    const filterQuery: any = { ...reportSearchQuery(req.query.q).filter };
 
     if (country) filterQuery['location.country'] = country;
     if (state) filterQuery['location.state'] = state;
@@ -178,7 +180,8 @@ export const getIssues = async (req: AuthenticatedRequest, res: Response): Promi
 
     res.status(200).json(issues.map(issue => publicIssue(issue, req.user?._id)));
   } catch (error: any) {
-    res.status(500).json({ message: 'Failed to fetch issues', error: error.message });
+    if (error instanceof IssueApiError) { res.status(error.status).json({ message: error.message }); return; }
+    res.status(500).json({ message: 'Failed to fetch issues' });
   }
 };
 
@@ -561,3 +564,18 @@ export function createCheckDuplicatesHandler(aiClient: AiClient = defaultAiClien
 }
 
 export const checkDuplicates: RequestHandler = createCheckDuplicatesHandler();
+
+
+export const searchReports: RequestHandler = async (req, res) => {
+  try {
+    const { query, filter } = reportSearchQuery(req.query.q);
+    if (query.length < 2) { res.json([]); return; }
+    const matches = await Issue.find(filter)
+      .select('_id description category label location.city location.locality status')
+      .sort({ upvotes: -1, createdAt: -1, _id: -1 }).limit(5).lean();
+    res.json(matches);
+  } catch (error) {
+    if (error instanceof IssueApiError) { res.status(error.status).json({ message: error.message }); return; }
+    res.status(500).json({ message: 'Search unavailable.' });
+  }
+};
