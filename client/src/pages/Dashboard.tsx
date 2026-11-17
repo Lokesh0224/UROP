@@ -11,6 +11,7 @@ import {
   FilterX,
   Plus,
   Filter,
+  ChevronDown,
   X,
 } from 'lucide-react';
 import { IssueSkeleton } from '../components/IssueSkeleton';
@@ -169,17 +170,17 @@ export const Dashboard: React.FC = () => {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
             <button
+              type="button"
+              aria-expanded={showFilters}
+              aria-controls="report-filters"
               onClick={() => setShowFilters(!showFilters)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center space-x-1.5 ${
-                activeFilterCount > 0
-                  ? 'bg-[#5D866C] text-white'
-                  : 'bg-[#F5F5F0] text-[#6B6B65] hover:bg-[#E6D8C3]'
-              }`}
+              className={`min-h-11 px-4 py-2.5 border rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5D866C] focus-visible:ring-offset-2 bg-white border-[#C2A68C] text-[#2D2D2D] hover:bg-[#F5F5F0]`}
             >
-              <Filter className="w-4 h-4" />
+              <Filter aria-hidden="true" className="w-4 h-4" />
               <span>Filters</span>
+              <ChevronDown aria-hidden="true" className={`w-4 h-4 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
               {activeFilterCount > 0 && (
-                <span className="px-1.5 py-0.5 bg-white/20 rounded text-xs font-bold">
+                <span className="px-1.5 py-0.5 bg-[#F5F5F0] rounded text-xs font-bold">
                   {activeFilterCount}
                 </span>
               )}
@@ -188,7 +189,8 @@ export const Dashboard: React.FC = () => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'upvotes' | 'newest')}
-              className="px-3 py-1.5 bg-[#F5F5F0] border border-[#E6D8C3] rounded-lg text-sm font-medium text-[#2D2D2D] focus:outline-none focus:border-[#5D866C]"
+              aria-label="Sort reports"
+              className="min-h-11 px-3 py-2.5 bg-white border border-[#C2A68C] rounded-lg text-sm font-medium text-[#2D2D2D] focus:outline-none focus:border-[#5D866C]"
             >
               <option value="upvotes">Most Supported</option>
               <option value="newest">Newest First</option>
@@ -250,7 +252,7 @@ export const Dashboard: React.FC = () => {
 
         {/* Filter Panel (Collapsible) */}
         {showFilters && (
-          <div className="motion-state pt-3 border-t border-[#E6D8C3] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div id="report-filters" className="motion-state pt-3 border-t border-[#E6D8C3] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#2D2D2D] mb-1">
                 Country
