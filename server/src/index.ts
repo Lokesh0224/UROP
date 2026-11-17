@@ -31,7 +31,7 @@ mountUploadStatic(app);
 
 // Health Check
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ status: 'OK', message: 'Civic Sense API is running' });
+  res.status(200).json({ status: 'OK', message: 'AP-Needs API is running' });
 });
 
 // API Routes
@@ -44,7 +44,7 @@ const startServer = async () => {
   try {
     await connectDB();
     app.listen(PORT, () => {
-      console.log(`🚀 Civic Sense Backend running on port ${PORT}`);
+      console.log(`🚀 AP-Needs Backend running on port ${PORT}`);
     });
   } catch (error) {
     console.error('Failed to start server:', error);

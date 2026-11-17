@@ -54,8 +54,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onMenuClick }) => {
 
       {/* Logo */}
       <div className="flex items-center space-x-2">
-        <img src="/app-logo.png" alt="Civic Sense logo" width={32} height={32} className="w-8 h-8 shrink-0 object-contain" />
-        <span className="hidden sm:block text-base font-bold text-[#2D2D2D]">Civic Sense</span>
+        <img src="/app-logo.png" alt="AP-Needs logo" width={32} height={32} className="w-8 h-8 shrink-0 object-contain" />
+        <span className="hidden sm:block text-base font-bold text-[#2D2D2D]">AP-Needs</span>
       </div>
 
       {/* Search Bar (Desktop) */}

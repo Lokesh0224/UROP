@@ -44,11 +44,11 @@ export const Landing: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 sm:h-20">
             {/* Logo */}
-            <a href="#main-content" aria-label="Civic Sense home" className="flex items-center space-x-3 group">
-              <img src="/app-logo.png" alt="Civic Sense logo" width={40} height={40} className="w-10 h-10 shrink-0 object-contain" />
+            <a href="#main-content" aria-label="AP-Needs home" className="flex items-center space-x-3 group">
+              <img src="/app-logo.png" alt="AP-Needs logo" width={40} height={40} className="w-10 h-10 shrink-0 object-contain" />
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xl font-bold text-gray-900 tracking-tight">Civic Sense</span>
+                  <span className="text-xl font-bold text-gray-900 tracking-tight">AP-Needs</span>
                   <span className="hidden sm:inline-block text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#5D866C]/10 text-[#3F654C] border border-[#5D866C]/20">
                     Civic Tech
                   </span>
@@ -198,7 +198,7 @@ export const Landing: React.FC = () => {
 
               {/* Description */}
               <p className="text-base sm:text-lg text-gray-600 leading-relaxed max-w-xl">
-                Describe a public issue with a photo and location, or support a report that already exists. Civic Sense records community concerns; it does not guarantee municipal action.
+                Describe a public issue with a photo and location, or support a report that already exists. AP-Needs records community concerns; it does not guarantee municipal action.
               </p>
 
               {/* Action Buttons */}
@@ -261,7 +261,7 @@ export const Landing: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-950 tracking-tight">
-              How Civic Sense Works
+              How AP-Needs Works
             </h2>
             <p className="text-base text-gray-600">
               A clear record of the problem helps your community understand it.
@@ -341,7 +341,7 @@ export const Landing: React.FC = () => {
       <section id="ai" className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
         <details className="border border-gray-200 rounded-xl bg-white p-6">
           <summary className="font-semibold cursor-pointer">How similar reports are checked</summary>
-          <p className="mt-3 text-gray-700 leading-relaxed">Civic Sense checks nearby reports with the same category and label, and can compare their descriptions. Suggested matches may be wrong. Review the location and description before supporting an existing report.</p>
+          <p className="mt-3 text-gray-700 leading-relaxed">AP-Needs checks nearby reports with the same category and label, and can compare their descriptions. Suggested matches may be wrong. Review the location and description before supporting an existing report.</p>
           <p className="mt-3 text-gray-700">If the comparison service is unavailable, you can still submit a report. Photos are not automatically classified.</p>
         </details>
       </section>
@@ -420,7 +420,7 @@ export const Landing: React.FC = () => {
               onClick={() => navigate(loginUrl())}
               className="w-full sm:w-auto px-8 py-4 text-base font-semibold text-gray-800 bg-white hover:bg-gray-50 border border-gray-200 rounded-2xl transition-all shadow-sm"
             >
-              Sign In to Civic Sense
+              Sign In to AP-Needs
             </button>
           </div>
         </div>
@@ -434,8 +434,8 @@ export const Landing: React.FC = () => {
             {/* Column 1: Brand (col-span-2) */}
             <div className="col-span-2 space-y-4">
               <div className="flex items-center space-x-3">
-                <img src="/app-logo.png" alt="Civic Sense logo" width={36} height={36} className="w-9 h-9 shrink-0 object-contain" />
-                <span className="text-xl font-bold text-gray-900 tracking-tight">Civic Sense</span>
+                <img src="/app-logo.png" alt="AP-Needs logo" width={36} height={36} className="w-9 h-9 shrink-0 object-contain" />
+                <span className="text-xl font-bold text-gray-900 tracking-tight">AP-Needs</span>
               </div>
               <p className="text-sm text-gray-600 leading-relaxed max-w-sm">
                 A place for residents to record local problems and support existing reports. This version does not provide municipal dispatch.
@@ -485,9 +485,9 @@ export const Landing: React.FC = () => {
           <div className="grid md:grid-cols-3 gap-8 text-sm text-gray-700 leading-relaxed">
             <section id="reporting-guidance"><h3 className="font-bold text-gray-900 mb-2">Reporting guidance</h3><p>Describe the problem, choose its category and confirm its location. Review nearby matches. Support a matching report only if it describes the same problem. Do not use this service for emergencies; contact local emergency services directly.</p></section>
             <section id="data-visibility"><h3 className="font-bold text-gray-900 mb-2">Photos, location and account data</h3><p>Your report's description, location, photo and your name are public. Your email address is never shown. Uploaded photos are served through a URL that can be shared. Keep sensitive details out of reports and photos. Signing in stores a session token in this browser.</p><p className="mt-2">A published privacy policy and retention/deletion process are not provided in this version.</p></section>
-            <section id="service-limits"><h3 className="font-bold text-gray-900 mb-2">Service limits and help</h3><p>Civic Sense is a community reporting prototype. It has no verified municipal partnership, dispatch or response-time guarantee. Suggested departments are guidance, not confirmed assignments. No monitored support channel is configured in this version.</p></section>
+            <section id="service-limits"><h3 className="font-bold text-gray-900 mb-2">Service limits and help</h3><p>AP-Needs is a community reporting prototype. It has no verified municipal partnership, dispatch or response-time guarantee. Suggested departments are guidance, not confirmed assignments. No monitored support channel is configured in this version.</p></section>
           </div>
-          <p className="mt-8 text-sm text-gray-600">Civic Sense · Community issue reporting</p>
+          <p className="mt-8 text-sm text-gray-600">AP-Needs · Community issue reporting</p>
         </div>
       </footer>
 

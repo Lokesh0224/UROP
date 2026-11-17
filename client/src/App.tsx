@@ -36,7 +36,7 @@ const RouteGate: React.FC<{ children: React.ReactNode; area: RouteArea }> = ({ c
         <div className="w-12 h-12 rounded-2xl bg-[#5D866C] text-white flex items-center justify-center shadow-lg">
           <Loader2 className="w-6 h-6 animate-spin" />
         </div>
-        <p className="text-sm font-semibold text-[#6B6B65]">Loading Civic Sense Platform...</p>
+        <p className="text-sm font-semibold text-[#6B6B65]">Loading AP-Needs Platform...</p>
       </div>
     );
   }

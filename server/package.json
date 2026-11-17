@@ -1,7 +1,7 @@
 {
-  "name": "civic-sense-server",
+  "name": "ap-needs-server",
   "version": "1.0.0",
-  "description": "Civic Sense MVP Backend API",
+  "description": "AP-Needs MVP Backend API",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",

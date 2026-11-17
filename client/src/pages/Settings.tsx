@@ -151,7 +151,7 @@ export const Settings: React.FC = () => {
           <LogOut className="w-5 h-5 text-[#6B6B65] shrink-0" />
           <span>
             <span className="block text-sm font-semibold text-[#2D2D2D]">Logout</span>
-            <span className="block text-xs text-[#6B6B65]">Sign out of Civic Sense on this device</span>
+            <span className="block text-xs text-[#6B6B65]">Sign out of AP-Needs on this device</span>
           </span>
         </button>
 

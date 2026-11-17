@@ -12,12 +12,12 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center space-x-3">
           <img
             src="/app-logo.png"
-            alt="Civic Sense logo"
+            alt="AP-Needs logo"
             className="w-10 h-10 object-contain"
           />
           <div>
             <h1 className="text-xl font-bold text-[#2B2B28] tracking-tight flex items-center gap-2">
-              Civic Sense
+              AP-Needs
               <span className="text-xs px-2 py-0.5 rounded-full bg-[#5D866C]/15 text-[#5D866C] font-semibold border border-[#5D866C]/30">
                 MVP
               </span>

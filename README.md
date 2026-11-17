@@ -1,6 +1,6 @@
-# Civic Sense
+# AP-Needs
 
-Civic Sense is a civic-issue reporting app. Before an authenticated report is created, the Node backend checks for nearby reports with the same category and label, and can ask a local Python service to compare their descriptions. The check is fail-open: if it finds no likely match or the scoring service is unavailable, the report proceeds to normal creation.
+AP-Needs is a civic-issue reporting app. Before an authenticated report is created, the Node backend checks for nearby reports with the same category and label, and can ask a local Python service to compare their descriptions. The check is fail-open: if it finds no likely match or the scoring service is unavailable, the report proceeds to normal creation.
 
 ## Duplicate-check flow
 
