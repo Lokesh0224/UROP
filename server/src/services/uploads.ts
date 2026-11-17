@@ -3,6 +3,7 @@ import { open, rename, unlink, realpath, stat, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import multer from 'multer';
+import { cloudUploadsEnabled, uploadCloudImage, verifyCloudEvidence } from './cloudinary.js';
 
 export const getUploadsDirectory = () => path.join(process.cwd(), 'uploads');
 export type ImageType = 'jpg' | 'png' | 'webp' | 'gif';
@@ -16,8 +17,9 @@ export function detectImageType(bytes: Buffer): ImageType | undefined {
 
 export function imageUpload(directory: string, prefix: 'issue' | 'evidence', maxBytes: number,
   allowed: readonly ImageType[], citizenMetadataCheck = false): RequestHandler {
+  return (req, res, next) => {
   const upload = multer({
-    storage: multer.diskStorage({
+    storage: cloudUploadsEnabled() ? multer.memoryStorage() : multer.diskStorage({
       destination: (_req, _file, cb) => { mkdir(directory, { recursive: true }).then(() => cb(null, directory), () => cb(new Error('Upload storage unavailable'), directory)); },
       // No extension is trusted until the content signature has been checked.
       filename: (_req, _file, cb) => cb(null, `${prefix}-${randomUUID()}`),
@@ -29,15 +31,22 @@ export function imageUpload(directory: string, prefix: 'issue' | 'evidence', max
       else cb(new Error('Only image files (jpeg, jpg, png, gif, webp) are allowed'));
     } } : {}),
   }).single('image');
-  return (req, res, next) => {
     upload(req, res, async error => {
       const reject = async (status: number, message: string) => {
-        if (req.file) await unlink(req.file.path).catch(() => { console.error('Rejected upload cleanup failed.'); });
+        if (req.file?.path) await unlink(req.file.path).catch(() => { console.error('Rejected upload cleanup failed.'); });
         res.status(status).json({ message });
       };
       if (error) { await reject(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400, 'Image upload rejected.'); return; }
       if (!req.file) { res.status(400).json({ message: 'No image file provided' }); return; }
       try {
+        if (cloudUploadsEnabled()) {
+          const type = detectImageType(req.file.buffer);
+          if (!type || !allowed.includes(type)) { await reject(400, 'Unsupported or invalid image content.'); return; }
+          req.file.filename = `${prefix}-${randomUUID()}.${type}`;
+          res.locals.uploadUrl = await uploadCloudImage(req.file.buffer, req.file.filename);
+          next();
+          return;
+        }
         const file = await open(req.file.path, 'r');
         const bytes = Buffer.alloc(12);
         let bytesRead: number;
@@ -63,6 +72,7 @@ export function mountUploadStatic(app: Express, directory = getUploadsDirectory(
 }
 
 export async function canonicalEvidenceUrl(url: string, directory = getUploadsDirectory()): Promise<string> {
+  if (url.startsWith('https://')) return verifyCloudEvidence(url);
   const filename = url.replace(/^\/(?:api\/)?uploads\//, '');
   if (!/^evidence-[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)$/.test(filename)) throw new Error('Invalid evidence file');
   const root = await realpath(directory);

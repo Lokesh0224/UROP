@@ -7,7 +7,7 @@ export function createCitizenUploadRouter(directory = getUploadsDirectory()) {
   router.post('/', protect, imageUpload(directory, 'issue', 10 * 1024 * 1024, ['jpg', 'png', 'gif', 'webp'], true), (req, res) => {
     res.status(200).json({
       message: 'Image uploaded successfully',
-      imageUrl: `/uploads/${req.file!.filename}`,
+      imageUrl: res.locals.uploadUrl || `/uploads/${req.file!.filename}`,
       filename: req.file!.filename,
     });
   });

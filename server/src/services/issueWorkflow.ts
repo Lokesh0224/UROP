@@ -1,3 +1,4 @@
+import { cloudEvidenceId } from './cloudinary.js';
 import { canonicalEvidenceUrl } from './uploads.js';
 import mongoose from 'mongoose';
 import { Issue, IIssue } from '../models/Issue.js';
@@ -14,6 +15,7 @@ export function messageText(value: unknown, min: number, field: string): string 
 export function evidencePath(value: unknown): string | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== 'string' || value.length > 500) throw new IssueApiError(400, 'Invalid evidenceUrl.');
+  if (cloudEvidenceId(value)) return value;
   // Decode repeatedly to reject encoded traversal, separators and query/fragment tricks.
   let decoded = value;
   try {
@@ -91,7 +93,7 @@ export async function resolveIssue(id: string, actorId: mongoose.Types.ObjectId,
   let evidenceUrl = evidencePath(body?.evidenceUrl);
   if (evidenceUrl !== undefined) {
     try { evidenceUrl = await canonicalEvidenceUrl(evidenceUrl, uploadsDirectory); }
-    catch { throw new IssueApiError(400, 'Evidence must reference an existing evidence- file in uploads.'); }
+    catch { throw new IssueApiError(400, 'Evidence must reference an existing uploaded evidence image.'); }
   }
   const before = await getMutableIssue(id);
   const from = before.status ?? 'Reported';
