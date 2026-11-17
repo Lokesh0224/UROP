@@ -1,10 +1,12 @@
+import { directCloudUpload } from './cloudUpload';
 import axios from 'axios';
+import { API_BASE } from './api';
 import { GovernmentIssueDetail, GovernmentIssueList, IssueStatus, UserProfile } from '../types';
 import { filtersToQuery, GovernmentFilters } from '../utils/governmentFilters';
 import { governmentLoginUrl } from '../utils/authNavigation';
 
 export const GOVERNMENT_SESSION_EXPIRED = 'civic:government-session-expired';
-export const governmentHttp = axios.create({ baseURL: '/api' });
+export const governmentHttp = axios.create({ baseURL: API_BASE });
 governmentHttp.interceptors.request.use(config => {
   const token = localStorage.getItem('civic_token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
@@ -30,6 +32,8 @@ export const governmentAPI = {
   comment: async (id: string, message: string) => (await governmentHttp.post(`/government/issues/${encodeURIComponent(id)}/comments`, { message })).data,
   resolve: async (id: string, remarks: string, evidenceUrl?: string) => (await governmentHttp.post(`/government/issues/${encodeURIComponent(id)}/resolve`, { remarks, evidenceUrl })).data,
   uploadEvidence: async (file: File) => {
+    const url = await directCloudUpload(file, `${API_BASE}/government/uploads/evidence/sign`, 5 * 1024 * 1024);
+    if (url) return { url };
     const body = new FormData(); body.append('image', file);
     return (await governmentHttp.post<{ url: string }>('/government/uploads/evidence', body)).data;
   },

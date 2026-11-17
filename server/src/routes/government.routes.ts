@@ -1,3 +1,4 @@
+import { signUpload } from '../middleware/signUpload.js';
 import { createEvidenceUpload } from '../middleware/evidenceUpload.js';
 import { getUploadsDirectory } from '../services/uploads.js';
 import { Router } from 'express';
@@ -9,6 +10,7 @@ export function createGovernmentRouter(directory = getUploadsDirectory()) {
   const router = Router();
   router.post('/auth/login', createGovernmentIpLoginLimit(), createGovernmentLoginLimit(), loginGovernment);
   router.use(protect, requireRole('government'));
+  router.post('/uploads/evidence/sign', signUpload('evidence'));
   router.post('/uploads/evidence', ...createEvidenceUpload(directory));
   router.get('/issues', listIssues);
   router.get('/issues/:id', viewIssue);

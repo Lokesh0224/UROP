@@ -40,3 +40,17 @@ export async function verifyCloudEvidence(url: string): Promise<string> {
   if (resource.secure_url !== url) throw new Error('Evidence asset does not match');
   return url;
 }
+
+export function signCloudUpload(prefix: 'issue' | 'evidence', id: string) {
+  const sdk = client();
+  const params = {
+    timestamp: Math.floor(Date.now() / 1000),
+    public_id: `civic-sense/${prefix}-${id}`,
+    overwrite: false,
+    allowed_formats: prefix === 'evidence' ? 'jpg,png,webp' : 'jpg,png,webp,gif',
+  };
+  return {
+    uploadUrl: `https://api.cloudinary.com/v1_1/${sdk.config().cloud_name}/image/upload`,
+    fields: { ...params, api_key: sdk.config().api_key!, signature: sdk.utils.api_sign_request(params, sdk.config().api_secret!) },
+  };
+}

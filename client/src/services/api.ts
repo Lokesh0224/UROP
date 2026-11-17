@@ -1,7 +1,8 @@
+import { directCloudUpload } from './cloudUpload';
 import axios from 'axios';
 import { DuplicateCheckResponse, Issue, PublicIssueEvent, LocationFilters, UserProfile, UserQuotaUpdate } from '../types';
 
-const API_BASE = '/api';
+export const API_BASE = '/api';
 
 const api = axios.create({
   baseURL: API_BASE,
@@ -99,6 +100,8 @@ export const issueAPI = {
 
 export const uploadAPI = {
   uploadImage: async (file: File): Promise<{ imageUrl: string }> => {
+    const imageUrl = await directCloudUpload(file, `${API_BASE}/upload/sign`, 10 * 1024 * 1024);
+    if (imageUrl) return { imageUrl };
     const formData = new FormData();
     formData.append('image', file);
 

@@ -58,3 +58,18 @@ describe('cloud uploads', () => {
     expect(spy).toHaveBeenCalledWith(url);
   });
 });
+
+describe('signed upload tickets', () => {
+  it('signs restricted image formats and a server-generated public ID', () => {
+    vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'test');
+    vi.stubEnv('CLOUDINARY_API_KEY', 'test-key');
+    vi.stubEnv('CLOUDINARY_API_SECRET', 'test-secret');
+    const ticket = cloudStorage.signCloudUpload('evidence', 'abc123');
+    expect(ticket.uploadUrl).toBe('https://api.cloudinary.com/v1_1/test/image/upload');
+    expect(ticket.fields.public_id).toBe('civic-sense/evidence-abc123');
+    expect(ticket.fields.allowed_formats).toBe('jpg,png,webp');
+    expect(ticket.fields.overwrite).toBe(false);
+    expect(ticket.fields.signature).toMatch(/^[a-f0-9]+$/);
+    expect(JSON.stringify(ticket)).not.toContain('test-secret');
+  });
+});
