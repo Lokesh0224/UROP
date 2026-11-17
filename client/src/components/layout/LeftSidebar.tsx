@@ -6,7 +6,6 @@ import {
   FileText,
   Bell,
   User,
-  Settings,
   X,
 } from 'lucide-react';
 
@@ -21,7 +20,6 @@ const navItems = [
   { path: '/my-issues', icon: FileText, label: 'My Issues' },
   { path: '/updates', icon: Bell, label: 'Updates' },
   { path: '/profile', icon: User, label: 'Profile' },
-  { path: '/settings', icon: Settings, label: 'Settings' },
 ];
 
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({ isOpen, onClose }) => {

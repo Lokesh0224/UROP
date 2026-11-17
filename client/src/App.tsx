@@ -10,7 +10,6 @@ import { MapPage } from './pages/MapPage';
 import { MyIssues } from './pages/MyIssues';
 import { Updates } from './pages/Updates';
 import { Profile } from './pages/Profile';
-import { Settings } from './pages/Settings';
 import { IssueDetails } from './pages/IssueDetails';
 import { roleGuard, RouteArea } from './utils/roleGuard';
 import { GovernmentLayout } from './components/layout/GovernmentLayout';
@@ -118,16 +117,7 @@ export const App: React.FC = () => {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/settings"
-              element={
-                <ProtectedRoute>
-                  <MainLayout>
-                    <Settings />
-                  </MainLayout>
-                </ProtectedRoute>
-              }
-            />
+            <Route path="/settings" element={<Navigate to="/profile" replace />} />
             <Route
               path="/issue/:id"
               element={

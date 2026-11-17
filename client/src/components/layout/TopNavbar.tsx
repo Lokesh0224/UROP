@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, Search, Menu, LogOut, User, Settings, ChevronDown } from 'lucide-react';
+import { Bell, Search, Menu, LogOut, User, ChevronDown } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
@@ -108,7 +108,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onMenuClick }) => {
                 <p className="text-xs text-[#6B6B65] break-all">{user?.email}</p>
               </div>
               <Link to="/profile" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[#2D2D2D] hover:bg-[#F5F5F0]"><User className="w-4 h-4" />Profile</Link>
-              <Link to="/settings" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[#2D2D2D] hover:bg-[#F5F5F0]"><Settings className="w-4 h-4" />Settings</Link>
               <button type="button" onClick={handleLogout} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-red-600 hover:bg-red-50"><LogOut className="w-4 h-4" />Logout</button>
             </div>
           )}
