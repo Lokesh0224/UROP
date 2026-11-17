@@ -48,13 +48,22 @@ export const authAPI = {
   },
 };
 
+export interface ReportSuggestion {
+  _id: string;
+  description: string;
+  category: string;
+  label: string;
+  location: { city?: string; locality?: string };
+}
+
 export const issueAPI = {
+  searchReports: async (q: string, signal: AbortSignal) => (await api.get<ReportSuggestion[]>('/issues/search', { params: { q }, signal, timeout: 10000 })).data,
   getEvents: async (issueId: string, signal?: AbortSignal) => (await api.get<PublicIssueEvent[]>(`/issues/${encodeURIComponent(issueId)}/events`, { signal })).data,
   checkDuplicates: async (data: { category: string; label: string; description: string; location: { latitude: number; longitude: number } }) => {
     const res = await api.post<DuplicateCheckResponse>('/issues/check-duplicates', data, { timeout: 130000 });
     return res.data;
   },
-  getIssues: async (filters?: Partial<LocationFilters>, sortBy: 'upvotes' | 'newest' = 'upvotes') => {
+  getIssues: async (filters?: Partial<LocationFilters>, sortBy: 'upvotes' | 'newest' = 'upvotes', query = '') => {
     const params = new URLSearchParams();
     if (filters?.country) params.append('country', filters.country);
     if (filters?.state) params.append('state', filters.state);
@@ -62,6 +71,7 @@ export const issueAPI = {
     if (filters?.city) params.append('city', filters.city);
     if (filters?.locality) params.append('locality', filters.locality);
     params.append('sortBy', sortBy);
+    if (query.trim()) params.append('q', query.trim());
 
     const res = await api.get<Issue[]>(`/issues?${params.toString()}`);
     return res.data;

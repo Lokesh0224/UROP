@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, Search, Menu, LogOut, User, ChevronDown } from 'lucide-react';
+import { Bell, Menu, LogOut, User, ChevronDown } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
@@ -56,18 +56,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onMenuClick }) => {
       <div className="flex items-center space-x-2">
         <img src="/app-logo.png" alt="AP-Needs logo" width={32} height={32} className="w-8 h-8 shrink-0 object-contain" />
         <span className="hidden sm:block text-base font-bold text-[#2D2D2D]">AP-Needs</span>
-      </div>
-
-      {/* Search Bar (Desktop) */}
-      <div className="hidden md:flex flex-1 max-w-md mx-6">
-        <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9B9B95]" />
-          <input
-            type="text"
-            placeholder="Search issues..."
-            className="w-full h-9 pl-10 pr-4 bg-[#F5F5F0] border border-transparent rounded-lg text-sm text-[#2D2D2D] placeholder-[#9B9B95] focus:outline-none focus:border-[#5D866C] focus:bg-white transition-colors"
-          />
-        </div>
       </div>
 
       {/* Right Section */}

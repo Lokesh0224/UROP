@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { ReportSearch } from '../components/ReportSearch';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Issue, LocationFilters, SeverityType } from '../types';
 import { supportIssue } from '../services/citizenSupport';
@@ -11,19 +12,19 @@ import {
   Plus,
   Filter,
   X,
-  MapPin,
-  Sparkles,
 } from 'lucide-react';
 import { IssueSkeleton } from '../components/IssueSkeleton';
 import { IssueCard } from '../components/IssueCard';
 import { ReportIssueModal } from '../components/ReportIssueModal';
 
 export const Dashboard: React.FC = () => {
-  const { user, updateUserQuota } = useAuth();
+  const { updateUserQuota } = useAuth();
   const [params, setParams] = useSearchParams();
+  const searchQuery = (params.get('q') || '').slice(0, 100);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
+  const requestVersion = useRef(0);
   const [isReportModalOpen, setIsReportModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
@@ -61,21 +62,23 @@ export const Dashboard: React.FC = () => {
   };
 
   const fetchIssues = useCallback(async () => {
+    const version = ++requestVersion.current;
     try {
       setIsLoading(true);
       setError('');
-      const data = await issueAPI.getIssues(filters, sortBy);
-      setIssues(data);
+      const data = await issueAPI.getIssues(filters, sortBy, searchQuery);
+      if (version === requestVersion.current) setIssues(data);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to fetch civic issues');
+      if (version === requestVersion.current) setError(err.response?.data?.message || 'Failed to fetch civic issues');
     } finally {
-      setIsLoading(false);
+      if (version === requestVersion.current) setIsLoading(false);
     }
-  }, [filters, sortBy]);
+  }, [filters, sortBy, searchQuery]);
 
   useEffect(() => {
     fetchIssues();
     fetchLocationTree();
+    return () => { requestVersion.current++; };
   }, [fetchIssues]);
 
   const handleCreateIssue = async (newIssueData: {
@@ -146,78 +149,23 @@ export const Dashboard: React.FC = () => {
       ? locationTree[filters.country][filters.state][filters.district][filters.city]
       : [];
 
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
-  };
-
-  // Get user's location from most recent issue or default
-  const userLocation = issues.find((issue) => !issue.isSample && (issue.userId?._id === user?.id || issue.userId?._id === user?._id))?.location.city;
-
-  // Calculate stats from real data
-  const reportedCount = user
-    ? issues.filter((i) => {
-        const userId = typeof i.userId === 'string' ? i.userId : i.userId?._id;
-        return userId === user._id || userId === user.id;
-      }).length
-    : 0;
-
-  const supportedCount = user?.upvotesCountYear || 0;
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      {/* Greeting Header */}
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-[#2D2D2D]">
-          {getGreeting()}, {user?.name || 'Citizen'} 👋
-        </h1>
-        {userLocation && (
-          <div className="flex items-center space-x-1.5 text-sm text-[#6B6B65]">
-            <MapPin className="w-4 h-4 text-[#5D866C]" />
-            <span>{userLocation}, India</span>
-          </div>
-        )}
-      </div>
-
-      {/* Stats Row */}
-      {user && (
-        <div className="grid grid-cols-3 gap-4">
-          <div className="bg-white rounded-xl border border-[#E6D8C3] p-4 text-center">
-            <p className="text-2xl font-bold text-[#5D866C]">{reportedCount}</p>
-            <p className="text-xs text-[#6B6B65] font-medium">Reported</p>
-          </div>
-          <div className="bg-white rounded-xl border border-[#E6D8C3] p-4 text-center">
-            <p className="text-2xl font-bold text-[#5D866C]">{supportedCount}</p>
-            <p className="text-xs text-[#6B6B65] font-medium">Supported</p>
-          </div>
-          <div className="bg-white rounded-xl border border-[#E6D8C3] p-4 text-center">
-            <p className="text-2xl font-bold text-[#9B9B95]">—</p>
-            <p className="text-xs text-[#6B6B65] font-medium">Resolved</p>
-          </div>
-        </div>
-      )}
-
-      {/* Report Button */}
-      <button
-        onClick={() => setIsReportModalOpen(true)}
-        className="w-full sm:w-auto px-6 py-3 bg-[#5D866C] hover:bg-[#4E725B] text-white rounded-xl font-semibold flex items-center justify-center space-x-2 shadow-sm transition-all active:scale-95"
-      >
-        <Plus className="w-5 h-5" />
-        <span>Report an Issue</span>
-      </button>
-
-      {/* Section Header */}
-      <div className="space-y-1">
-        <h2 className="text-xl font-bold text-[#2D2D2D]">What's happening around you?</h2>
-        <p className="text-sm text-[#6B6B65]">
-          See civic problems reported by people in your community.
-        </p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-[#2D2D2D]">{searchQuery ? 'Search results' : 'Reports'}</h1>
+        <button
+          type="button"
+          onClick={() => setIsReportModalOpen(true)}
+          className="min-h-11 shrink-0 px-4 py-2.5 bg-[#5D866C] hover:bg-[#4E725B] text-white rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5D866C] focus-visible:ring-offset-2"
+        >
+          <Plus aria-hidden="true" className="w-4 h-4" />
+          Report an issue
+        </button>
       </div>
 
       {/* Filters & Sort Toolbar */}
-      <div className="bg-white rounded-xl border border-[#E6D8C3] p-3 space-y-3">
+      <div className="space-y-3">
+        <ReportSearch />
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
             <button
@@ -248,7 +196,7 @@ export const Dashboard: React.FC = () => {
           </div>
 
           <div className="text-sm text-[#6B6B65]">
-            <span className="font-semibold">{issues.length}</span> issues found
+            {isLoading ? 'Loading…' : <><span className="font-semibold">{issues.length}</span> {issues.length === 1 ? 'report' : 'reports'}</>}
           </div>
         </div>
 
@@ -441,7 +389,7 @@ export const Dashboard: React.FC = () => {
           <div>
             <h3 className="text-base font-bold text-[#2D2D2D]">No Issues Found</h3>
             <p className="text-sm text-[#6B6B65] max-w-sm mx-auto mt-1">
-              {activeFilterCount > 0
+              {searchQuery ? 'Try different words or clear search.' : activeFilterCount > 0
                 ? 'No issues match your filters. Try adjusting or clearing filters.'
                 : 'No civic issues reported yet. Be the first to report one!'}
             </p>
