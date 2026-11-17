@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { seedDatabase } from '../utils/seed.js';
 import { Issue } from '../models/Issue.js';
 import { User } from '../models/User.js';
 import { upvoteIssue, createCheckDuplicatesHandler } from '../controllers/issue.controller.js';
@@ -15,23 +14,9 @@ describe('sample complaint provenance', () => {
   });
   afterAll(async () => { await mongoose.disconnect(); await db?.stop(); });
 
-  it('labels every seeded complaint as illustrative', async () => {
-    await seedDatabase();
-    expect(await Issue.countDocuments({ isSample: true })).toBe(5);
-  });
-
-  it('labels legacy demo records without relabeling residents or creating more records', async () => {
-    const example = await Issue.findOne().lean();
-    if (!example) throw new Error('Expected seeded complaint');
-    await Issue.updateOne({ _id: example._id }, { $unset: { isSample: 1 } });
+  beforeAll(async () => {
     const resident = await User.create({ name: 'Test Resident', email: 'resident@example.test' });
-    const { _id, ...fields } = example;
-    const real = await Issue.create({ ...fields, userId: resident._id, isSample: undefined });
-    expect(real.isSample).toBe(false);
-    await seedDatabase();
-    expect((await Issue.findById(example._id))?.isSample).toBe(true);
-    expect((await Issue.findById(real._id))?.isSample).toBe(false);
-    expect(await Issue.countDocuments()).toBe(6);
+    await Issue.create({ userId: resident._id, isSample: true, category: 'Public Safety', label: 'Streetlight', description: 'Broken streetlight near the main bus station.', severity: 'High', location: { latitude: 13, longitude: 80, country: 'India', state: 'Tamil Nadu', district: 'Chennai', city: 'Chennai', locality: 'Adyar' } });
   });
 
   it('never spends a resident quota on a sample upvote', async () => {

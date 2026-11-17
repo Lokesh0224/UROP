@@ -3,7 +3,6 @@ import express from 'express';
 import cors from 'cors';
 import { mountUploadStatic } from './services/uploads.js';
 import { connectDB } from './config/db.js';
-import { seedDatabase } from './utils/seed.js';
 import governmentRoutes from './routes/government.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import issueRoutes from './routes/issue.routes.js';
@@ -33,7 +32,6 @@ app.use('/api/upload', uploadRoutes);
 const startServer = async () => {
   try {
     await connectDB();
-    await seedDatabase();
     app.listen(PORT, () => {
       console.log(`🚀 Civic Sense Backend running on port ${PORT}`);
     });
