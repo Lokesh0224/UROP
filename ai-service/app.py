@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import logging
 import os
 import time
@@ -85,6 +86,15 @@ def create_app(
         app.state.embedder = None
 
     app = FastAPI(lifespan=lifespan)
+
+    @app.middleware("http")
+    async def require_service_key(request: Request, call_next):
+        key = os.getenv("AI_SERVICE_API_KEY")
+        if os.getenv("VERCEL") and not key:
+            return _error(503, "not_configured", "Service authentication is not configured.")
+        if key and not hmac.compare_digest(request.headers.get("authorization", ""), f"Bearer {key}"):
+            return _error(401, "unauthorized", "Service authentication required.")
+        return await call_next(request)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error_handler(request: Request, exc: RequestValidationError):

@@ -11,7 +11,7 @@
  *   Empty candidates → { results: [] }.
  *   Errors: { error: { code, message } } with HTTP 422 / 503 / 500.
  *
- * Security note: the AI service has no auth and is loopback-only.
+ * Security note: remote AI deployments require the shared AI_SERVICE_API_KEY.
  * The browser must NEVER call it directly.
  *
  * AbortController is used for the request timeout because the Fetch API has
@@ -98,7 +98,7 @@ export function createAiClient(opts: AiClientOptions = {}): AiClient {
     try {
       const response = await fetchImpl(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(process.env.AI_SERVICE_API_KEY ? { Authorization: `Bearer ${process.env.AI_SERVICE_API_KEY}` } : {}) },
         body: JSON.stringify({ description, candidates }),
         signal: controller.signal,
       });

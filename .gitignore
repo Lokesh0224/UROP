@@ -10,3 +10,9 @@ uploads/
 .idea/
 backfill-coordinates-*.json
 .impeccable/
+.vercel/
+.venv/
+__pycache__/
+ai-service/models/
+.vercel
+.env*

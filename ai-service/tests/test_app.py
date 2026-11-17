@@ -109,3 +109,20 @@ async def test_inference_failure_is_generic():
     assert response.status_code == 500
     assert response.json() == {"error": {"code": "inference_failed", "message": "Unable to score candidates."}}
     assert "private inference detail" not in response.text
+
+
+@pytest.mark.anyio
+async def test_service_authentication(monkeypatch):
+    monkeypatch.setenv("AI_SERVICE_API_KEY", "test-service-key")
+    async with client() as c:
+        assert (await c.get("/health")).status_code == 401
+        assert (await c.get("/health", headers={"authorization": "Bearer wrong"})).status_code == 401
+        assert (await c.get("/health", headers={"authorization": "Bearer test-service-key"})).status_code == 200
+
+
+@pytest.mark.anyio
+async def test_vercel_requires_service_auth_configuration(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("AI_SERVICE_API_KEY", raising=False)
+    async with client() as c:
+        assert (await c.get("/health")).status_code == 503

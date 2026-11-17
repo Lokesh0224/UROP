@@ -2,7 +2,7 @@ import { directCloudUpload } from './cloudUpload';
 import axios from 'axios';
 import { DuplicateCheckResponse, Issue, PublicIssueEvent, LocationFilters, UserProfile, UserQuotaUpdate } from '../types';
 
-export const API_BASE = '/api';
+export const API_BASE = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || '/api';
 
 const api = axios.create({
   baseURL: API_BASE,
@@ -51,7 +51,7 @@ export const authAPI = {
 export const issueAPI = {
   getEvents: async (issueId: string, signal?: AbortSignal) => (await api.get<PublicIssueEvent[]>(`/issues/${encodeURIComponent(issueId)}/events`, { signal })).data,
   checkDuplicates: async (data: { category: string; label: string; description: string; location: { latitude: number; longitude: number } }) => {
-    const res = await api.post<DuplicateCheckResponse>('/issues/check-duplicates', data, { timeout: 10000 });
+    const res = await api.post<DuplicateCheckResponse>('/issues/check-duplicates', data, { timeout: 130000 });
     return res.data;
   },
   getIssues: async (filters?: Partial<LocationFilters>, sortBy: 'upvotes' | 'newest' = 'upvotes') => {

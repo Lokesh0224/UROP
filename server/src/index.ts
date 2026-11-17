@@ -12,6 +12,17 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(cors());
+if (process.env.VERCEL) app.set('trust proxy', 1);
+
+let databaseReady: Promise<string> | undefined;
+app.use(async (_req, res, next) => {
+  if (!process.env.VERCEL) { next(); return; }
+  try {
+    databaseReady ??= connectDB().catch(error => { databaseReady = undefined; throw error; });
+    await databaseReady;
+    next();
+  } catch { res.status(503).json({ message: 'Database unavailable.' }); }
+});
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -41,4 +52,6 @@ const startServer = async () => {
   }
 };
 
-startServer();
+if (!process.env.VERCEL) startServer();
+
+export default app;
