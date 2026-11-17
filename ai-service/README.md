@@ -1,6 +1,6 @@
 # Standalone duplicate scoring service
 
-**This unauthenticated service must be run on loopback only.** Start it with `uvicorn app:app --host 127.0.0.1 --port 8000`. Do not expose it on a public interface.
+**Without `AI_SERVICE_API_KEY`, run this service on loopback only.** Start it with `uvicorn app:app --host 127.0.0.1 --port 8000`. Do not expose it on a public interface.
 
 The service computes semantic cosine similarity for descriptions only. It does not classify or decide whether reports are duplicates; the backend applies thresholds. Scores are **not calibrated probabilities**. Even a one-word-different pair such as “first bridge” and “second bridge” can score very high, so interpret scores cautiously.
 
@@ -39,3 +39,7 @@ RUN_REAL_MODEL_TEST=1 pytest tests/test_real_model.py
 ```
 
 The real-model test downloads the model if it is not cached; skip it when offline.
+
+## Vercel
+
+Use this directory as the project root. `build.py` bundles MiniLM and the CPU-only dependencies avoid GPU libraries. Set `EMBEDDING_MODEL_PATH=models/all-MiniLM-L6-v2` and the shared `AI_SERVICE_API_KEY`. All routes, including health, require `Authorization: Bearer <key>`. See the root README for the complete deployment environment.
