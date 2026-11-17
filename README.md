@@ -198,3 +198,14 @@ Keep Vercel authentication protection off on public production frontend/API
 URLs; the application enforces user and role authentication. AI requests require
 the separate service key and must be callable by the backend. Preview deployments
 should use separate data and credentials before they are used for testing.
+
+
+## Map and location-search attribution
+
+Map tiles use OpenStreetMap and retain their visible map-corner credit.
+Location suggestions use Geoapify's autocomplete API; searches are sent to
+Geoapify. Provider and data-source links are shown with search results and the
+selected address rather than as permanent helper text below the empty input.
+The README supplements these credits; it does not replace the attribution
+required in the interface. See [Geoapify's geocoding attribution](https://www.geoapify.com/geocoding-api/)
+and [OpenStreetMap's attribution guidance](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines).

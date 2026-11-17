@@ -133,3 +133,9 @@ section[id], main[id] { scroll-margin-top: 100px; }
   .mobile-actions { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
 }
 .auth-card input::placeholder { color: #6B7280; opacity: 1; }
+
+/* The search field uses its enclosing control's visible focus ring. */
+.location-search-input:focus-visible {
+  outline: none !important;
+  outline-offset: 0;
+}

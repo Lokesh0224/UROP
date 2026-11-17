@@ -2,22 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { LocationSearch } from '../components/map/LocationSearch';
 import { Place } from '../services/geocoding';
 import { CivicMap } from '../components/map/CivicMap';
-import { Issue, LocationFilters } from '../types';
+import { Issue } from '../types';
 import { issueAPI } from '../services/api';
 import {
   MapPin,
   TrendingUp,
   Loader2,
-  Filter,
-  Layers,
-  ChevronRight,
-  ExternalLink,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { getResponsibleAuthority } from '../utils/authority';
 
 export const MapPage: React.FC = () => {
-  const navigate = useNavigate();
   const [issues, setIssues] = useState<Issue[]>([]);
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -63,49 +58,48 @@ export const MapPage: React.FC = () => {
   return (
     <div className="h-[calc(100dvh-7.5rem)] lg:h-[calc(100dvh-3.5rem)] flex flex-col md:flex-row overflow-hidden">
       {/* Left Sidebar List */}
-      <div className="w-full md:w-96 bg-white border-r border-[#E6D8C3] flex flex-col h-1/2 md:h-full z-10 shadow-lg">
+      <div className="w-full md:w-96 bg-white border-r border-[#E6D8C3] flex flex-col min-h-0 h-1/2 md:h-full z-10 shadow-lg">
         {/* Filters Header */}
-        <div className="p-4 border-b border-[#E6D8C3] space-y-3 bg-[#F5F5F0]">
+        <div className="shrink-0 p-4 border-b border-[#E6D8C3] space-y-3 bg-[#F5F5F0]">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-[#2D2D2D] flex items-center space-x-2">
-              <Layers className="w-4 h-4 text-[#5D866C]" />
-              <span>Civic Map View</span>
+              <span>Map</span>
             </h2>
             <span className="text-xs font-semibold px-2 py-0.5 bg-[#5D866C] text-white rounded-full">
-              {filteredIssues.length} issues
+              {filteredIssues.length} {filteredIssues.length === 1 ? 'report' : 'reports'}
             </span>
           </div>
 
           <LocationSearch selectedAddress={searchedPlace?.address} onSelect={setSearchedPlace} onClear={() => setSearchedPlace(null)} />
 
           {/* Severity Filter Pills */}
-          <div className="flex space-x-1.5 overflow-x-auto pb-1">
-            {['all', 'Critical', 'High', 'Medium', 'Low'].map((sev) => (
+          <div aria-label="Filter by severity" className="flex flex-wrap gap-1.5">
+            {['all', 'High', 'Medium', 'Low'].map((sev) => (
               <button
                 key={sev}
                 aria-pressed={selectedSeverity === sev}
                 onClick={() => { setSearchedPlace(null); setSelectedSeverity(sev); }}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`min-h-10 min-w-10 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                   selectedSeverity === sev
                     ? 'bg-[#5D866C] text-white'
                     : 'bg-white text-[#6B6B65] border border-[#E6D8C3] hover:bg-gray-50'
                 }`}
               >
-                {sev === 'all' ? 'All Severities' : sev}
+                {sev === 'all' ? 'All' : sev}
               </button>
             ))}
           </div>
         </div>
 
         {/* Issue Cards Scrollable List */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-2">
+        <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
           {isLoading ? (
             <div className="flex justify-center items-center h-48">
               <Loader2 className="w-6 h-6 text-[#5D866C] animate-spin" />
             </div>
           ) : filteredIssues.length === 0 ? (
             <div className="text-center py-12 text-sm text-[#9B9B95]">
-              No civic issues match your filter.
+              No matching reports.
             </div>
           ) : (
             filteredIssues.map((issue) => {
@@ -113,13 +107,11 @@ export const MapPage: React.FC = () => {
               const isSelected = selectedIssue?._id === issue._id;
 
               return (
-                <button
-                  type="button"
+                <Link
                   key={issue._id}
-                  aria-pressed={isSelected}
+                  to={`/issue/${encodeURIComponent(issue._id)}`}
                   aria-label={`${issue.isSample ? 'Sample: ' : ''}${issue.description}`}
-                  onClick={() => handleIssueSelect(issue)}
-                  className={`w-full text-left p-3 rounded-xl border transition-all ${
+                  className={`block w-full text-left p-3 rounded-xl border transition-all ${
                     isSelected
                       ? 'bg-[#5D866C]/5 border-[#5D866C] shadow-sm'
                       : 'bg-white border-[#E6D8C3] hover:border-[#C2A68C]'
@@ -128,9 +120,7 @@ export const MapPage: React.FC = () => {
                   <div className="flex justify-between items-start mb-1">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold text-white ${
-                        issue.severity === 'Critical'
-                          ? 'bg-red-500'
-                          : issue.severity === 'High'
+                        issue.severity === 'High'
                           ? 'bg-orange-500'
                           : issue.severity === 'Medium'
                           ? 'bg-yellow-500'
@@ -161,32 +151,12 @@ export const MapPage: React.FC = () => {
                       <span>{issue.upvotes}</span>
                     </div>
                   </div>
-                </button>
+                </Link>
               );
             })
           )}
         </div>
 
-        {/* Selected Issue Quick View Footer */}
-        {selectedIssue && (
-          <div key={selectedIssue._id} className="motion-state p-3 bg-[#F5F5F0] border-t border-[#E6D8C3] flex items-center justify-between">
-            <div className="truncate mr-2">
-              <p className="text-xs font-bold text-[#2D2D2D] truncate">
-                {selectedIssue.description}
-              </p>
-              <p className="text-[10px] text-[#6B6B65] truncate">
-                {selectedIssue.location.locality}, {selectedIssue.location.city}
-              </p>
-            </div>
-            <button
-              onClick={() => navigate(`/issue/${selectedIssue._id}`)}
-              className="min-h-11 px-3 py-2 bg-[#5D866C] text-white rounded-lg text-xs font-semibold hover:bg-[#4E725B] flex items-center space-x-1 flex-shrink-0"
-            >
-              <span>View</span>
-              <ExternalLink className="w-3 h-3" />
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Main Map View */}
