@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Map,
@@ -7,10 +7,8 @@ import {
   Bell,
   User,
   Settings,
-  LogOut,
   X,
 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
 
 interface LeftSidebarProps {
   isOpen: boolean;
@@ -27,14 +25,6 @@ const navItems = [
 ];
 
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({ isOpen, onClose }) => {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
-
   return (
     <>
       {/* Mobile Overlay */}
@@ -88,22 +78,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ isOpen, onClose }) => 
             ))}
           </nav>
 
-          {/* User Section */}
-          <div className="pt-4 border-t border-[#E6D8C3] space-y-2">
-            <div className="px-3 py-2 bg-[#F5F5F0] rounded-lg">
-              <p className="text-xs font-medium text-[#6B6B65] mb-1">Signed in as</p>
-              <p className="text-sm font-semibold text-[#2D2D2D] truncate">{user?.name}</p>
-              <p className="text-xs text-[#9B9B95] truncate">{user?.email}</p>
-            </div>
 
-            <button
-              onClick={handleLogout}
-              className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-[#E74C3C] hover:bg-red-50 transition-colors"
-            >
-              <LogOut className="w-5 h-5" />
-              <span className="text-sm font-medium">Logout</span>
-            </button>
-          </div>
         </div>
       </aside>
     </>

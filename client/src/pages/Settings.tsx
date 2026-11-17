@@ -1,7 +1,16 @@
 import React from 'react';
-import { Settings as SettingsIcon, Bell, Lock, Palette, Globe } from 'lucide-react';
+import { Settings as SettingsIcon, Bell, Lock, Palette, Globe, LogOut } from 'lucide-react';
+
+import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 export const Settings: React.FC = () => {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
       {/* Header */}
@@ -137,6 +146,14 @@ export const Settings: React.FC = () => {
       {/* Danger Zone */}
       <div className="bg-white rounded-xl border border-red-200 p-6 space-y-4">
         <h3 className="text-base font-bold text-red-600">Danger Zone</h3>
+
+        <button type="button" onClick={handleLogout} className="w-full flex items-center gap-3 p-3 bg-[#F5F5F0] border border-[#E6D8C3] rounded-lg text-left hover:bg-[#E6D8C3] transition-colors">
+          <LogOut className="w-5 h-5 text-[#6B6B65] shrink-0" />
+          <span>
+            <span className="block text-sm font-semibold text-[#2D2D2D]">Logout</span>
+            <span className="block text-xs text-[#6B6B65]">Sign out of Civic Sense on this device</span>
+          </span>
+        </button>
 
         <button className="w-full p-3 bg-red-50 border border-red-200 rounded-lg text-left hover:bg-red-100 transition-colors">
           <p className="text-sm font-semibold text-red-600">Delete Account</p>
