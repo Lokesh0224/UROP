@@ -615,16 +615,16 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-[#E6D8C3] flex items-center justify-between bg-[#F5F5F0]">
           <div>
-            <h2 id="report-dialog-title" className="text-lg font-bold text-[#2D2D2D]">Report Civic Issue</h2>
+            <h2 id="report-dialog-title" className="text-lg font-bold text-[#2D2D2D]">Report an issue</h2>
             <p className="text-xs text-[#6B6B65]">
-              {receipt ? 'Confirmation' : <>Step {step} of 4:{' '}
+              {receipt ? 'Confirmation' : <>{step} / 4 ·{' '}
               {step === 1
-                ? 'Add Photo'
+                ? 'Photo'
                 : step === 2
-                ? 'Select Location'
+                ? 'Location'
                 : step === 3
-                ? 'Issue Details'
-                : 'Review & Submit'}</>}
+                ? 'Details'
+                : 'Review'}</>}
             </p>
           </div>
           <button
@@ -1097,7 +1097,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
           {/* STEP 4: Review and Confirmation */}
           {step === 4 && submitState !== 'duplicates' && submitState !== 'upvoted' && (
             <div className="space-y-4">
-              <h3 className="text-sm font-bold text-[#2D2D2D]">Review Your Issue Details</h3>
+              <h3 className="text-sm font-bold text-[#2D2D2D]">Review</h3>
 
               <div className="bg-[#F5F5F0] rounded-xl p-4 space-y-3 border border-[#E6D8C3]">
                 {photoUrl && (
@@ -1213,7 +1213,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               className="motion-button submission-button px-6 py-2 bg-[#5D866C] text-white rounded-lg text-sm font-semibold hover:bg-[#4E725B] transition-colors flex items-center space-x-2 disabled:opacity-50"
             >
               {isLoading && <Loader2 className="w-4 h-4 motion-spinner" />}
-              <span>{isLoading ? (submitState === 'checking' ? 'Checking for similar reports…' : 'Saving report…') : 'Submit Issue'}</span>
+              <span>{isLoading ? (submitState === 'checking' ? 'Checking for similar reports…' : 'Saving report…') : 'Submit report'}</span>
             </button>
           )}
         </div>
