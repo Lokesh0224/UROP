@@ -19,6 +19,8 @@ interface LocationPickerProps {
   initialPosition?: [number, number];
   onLocationSelect: (lat: number, lng: number, place?: Place) => void;
   height?: string;
+  selectedAddress?: string;
+  isResolvingAddress?: boolean;
 }
 
 const MapSelection: React.FC<{ position: [number, number] | null; onSelect: (lat: number, lng: number) => void }> = ({ position, onSelect }) => {
@@ -33,7 +35,7 @@ const MapSelection: React.FC<{ position: [number, number] | null; onSelect: (lat
   return <button type="button" onClick={() => { const center = map.getCenter(); onSelect(center.lat, center.lng); }} className="absolute bottom-6 left-3 z-[1000] min-h-11 px-3 bg-white text-[#2C5339] border border-gray-300 rounded-lg font-semibold text-sm">Use map center</button>;
 };
 
-export const LocationPicker: React.FC<LocationPickerProps> = ({ initialPosition, onLocationSelect, height = '400px' }) => {
+export const LocationPicker: React.FC<LocationPickerProps> = ({ initialPosition, onLocationSelect, height = '400px', selectedAddress = '', isResolvingAddress = false }) => {
   const [position, setPosition] = useState<[number, number] | null>(initialPosition ?? null);
   const [latitude, setLatitude] = useState(initialPosition?.[0].toString() ?? '');
   const [longitude, setLongitude] = useState(initialPosition?.[1].toString() ?? '');
@@ -76,6 +78,8 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ initialPosition,
     });
   };
 
+  const address = searchedPlace?.address || selectedAddress;
+
   return (
     <div className="space-y-3">
       <LocationSearch showSelectedAddress={false} selectedAddress={searchedPlace?.address} onSelect={(place) => select(place.latitude, place.longitude, place)} onClear={() => setSearchedPlace(null)} />
@@ -91,7 +95,10 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ initialPosition,
           {position && <Marker position={position} title="Selected report location" alt="Selected report location" />}
         </MapContainer>
       </div>
-      {searchedPlace?.address && <p className="rounded-lg bg-[#F5F5F0] px-3 py-2 text-sm leading-relaxed text-[#4B4B45] break-words"><span className="sr-only">Selected location: </span>{searchedPlace.address}</p>}
+      {position && <p role="status" className="rounded-lg bg-[#F5F5F0] px-3 py-2 text-sm leading-relaxed text-[#4B4B45] break-words">
+        <span className="sr-only">Selected location: </span>
+        {isResolvingAddress ? 'Finding address…' : address || `Address unavailable · ${position[0].toFixed(5)}, ${position[1].toFixed(5)}`}
+      </p>}
       <details>
         <summary className="cursor-pointer text-sm text-[#3F654C] underline underline-offset-2">Enter coordinates</summary>
         <div className="mt-3 space-y-3">
@@ -103,7 +110,7 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ initialPosition,
         </div>
       </details>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <p role="status" className={searchedPlace?.address ? 'sr-only' : 'text-sm text-[#4B4B45]'}>{position ? 'Location selected' : 'Place a pin to continue.'}</p>
+      {!position && <p role="status" className="text-sm text-[#4B4B45]">Place a pin to continue.</p>}
     </div>
   );
 };

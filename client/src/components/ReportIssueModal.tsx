@@ -92,6 +92,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
   const [isLoading, setIsLoading] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
+  const [selectedAddress, setSelectedAddress] = useState('');
   useEffect(() => {
     if (!isOpen) setIsGeocoding(false);
     return () => { geocodingAttempt.current++; geocodingAbort.current?.abort(); };
@@ -156,6 +157,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       setReceipt(null);
       mutationBusy.current = false;
       setLocationConfirmed(false);
+      setSelectedAddress('');
       setPhotoUrl('');
       setPhotoFile(null);
       setCapturedImage(null);
@@ -400,6 +402,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
     setIsGeocoding(!place);
     setLocationConfirmed(true);
     setLocation(reportLocation(lat, lng, place));
+    setSelectedAddress(place?.address ?? '');
     if (place) return;
     const controller = new AbortController();
     geocodingAbort.current = controller;
@@ -409,6 +412,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
         `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
         { signal: controller.signal }
       );
+      if (!response.ok) throw new Error('Address lookup failed');
       const data = await response.json();
 
       if (attempt !== geocodingAttempt.current) return;
@@ -428,6 +432,9 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
           addr.state_district || addr.county || addr.district || newCity;
         const newState = addr.state || '';
         const newCountry = addr.country || '';
+        setSelectedAddress(typeof data.display_name === 'string' && data.display_name.trim()
+          ? data.display_name
+          : [...new Set([newLocality, newCity, newDistrict, newState, newCountry].filter(Boolean))].join(', '));
 
         invalidateAttempt();
         setLocation({
@@ -842,16 +849,11 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                       : undefined
                   }
                   onLocationSelect={handleLocationChange}
+                  selectedAddress={selectedAddress}
+                  isResolvingAddress={isGeocoding}
                   height="260px"
                 />
               </div>
-
-              {isGeocoding && (
-                <div className="flex items-center space-x-2 text-xs text-[#5D866C]">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Finding address…</span>
-                </div>
-              )}
 
               {/* 5-Level Hierarchy Form */}
               <div className="grid grid-cols-2 gap-3 pt-2">
