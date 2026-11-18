@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
-import { Building2, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const GovernmentLogin: React.FC = () => {
@@ -19,8 +19,8 @@ export const GovernmentLogin: React.FC = () => {
   };
   return <main className="min-h-screen bg-[#F5F5F0] px-4 py-12 flex items-center justify-center text-[#2D2D2D]">
     <section className="w-full max-w-sm bg-white border border-[#E6D8C3] rounded-2xl p-6 sm:p-8">
-      <div className="flex items-center gap-3">
-        <Building2 aria-hidden="true" className="w-6 h-6 shrink-0 text-[#3F654C]" />
+      <div className="flex flex-col items-center gap-3 text-center">
+        <img src="/government-logo.png" alt="Andhra Pradesh government emblem" width={64} height={72} className="h-[72px] w-16 shrink-0 object-contain" />
         <h1 className="text-xl font-semibold">Government portal</h1>
       </div>
       {error && <p ref={errorRef} tabIndex={-1} role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
