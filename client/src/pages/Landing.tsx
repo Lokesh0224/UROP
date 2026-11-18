@@ -93,12 +93,6 @@ export const Landing: React.FC = () => {
                 Login
               </button>
               <button
-                onClick={() => navigate(loginUrl('/dashboard', 'signup'))}
-                className="px-4 py-2 text-sm font-semibold text-gray-900 bg-white hover:bg-gray-50 border border-gray-200 shadow-sm rounded-xl transition-all"
-              >
-                Sign Up
-              </button>
-              <button
                 onClick={() => navigate(loginUrl('/dashboard?action=report'))}
                 className="px-5 py-2.5 text-sm font-semibold text-white bg-[#4A6E57] hover:bg-[#4A6E57] rounded-xl transition-all shadow-md shadow-[#5D866C]/25 flex items-center space-x-1.5 active:scale-95"
               >
