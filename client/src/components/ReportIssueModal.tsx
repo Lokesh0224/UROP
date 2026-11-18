@@ -11,7 +11,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   RotateCcw,
-  Image as ImageIcon,
   Tag,
   Layers,
 } from 'lucide-react';
@@ -363,7 +362,6 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       setPhotoUrl(imageUrl);
       setCapturedImage(null);
       setPhotoFile(null);
-      setStep(2);
     } catch (err: any) {
       setError(err.message || 'Failed to upload photo');
     } finally {
@@ -684,10 +682,10 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-[#2D2D2D] mb-1">
-                  Photo Evidence
+                  Photo (optional)
                 </label>
                 <p className="text-xs text-[#6B6B65] mb-3">
-                  Add a photo to help other residents understand the problem. Avoid personal details.
+                  Avoid personal details.
                 </p>
 
                 {/* Camera View */}
@@ -719,7 +717,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                       className="w-full py-3 bg-[#5D866C] text-white rounded-lg font-semibold hover:bg-[#4E725B] transition-colors flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Camera className="w-5 h-5" />
-                      <span>{cameraStatus === 'ready' ? 'Capture Photo' : 'Starting camera...'}</span>
+                      <span>{cameraStatus === 'ready' ? 'Capture' : 'Starting camera...'}</span>
                     </button>
                     <button
                       onClick={() => stopCamera()}
@@ -762,7 +760,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                         ) : (
                           <>
                             <CheckCircle2 className="w-4 h-4" />
-                            <span>Use Photo</span>
+                            <span>Use photo</span>
                           </>
                         )}
                       </button>
@@ -778,7 +776,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                       className="w-full py-3 bg-[#5D866C] text-white rounded-lg font-semibold hover:bg-[#4E725B] transition-colors flex items-center justify-center space-x-2"
                     >
                       <Camera className="w-5 h-5" />
-                      <span>📷 Take Photo</span>
+                      <span>Take photo</span>
                     </button>
 
                     <button
@@ -786,7 +784,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                       className="w-full py-2 bg-white border border-[#E6D8C3] text-[#2D2D2D] rounded-lg font-medium hover:bg-[#F5F5F0] transition-colors flex items-center justify-center space-x-2"
                     >
                       <Upload className="w-4 h-4" />
-                      <span>🖼 Upload Photo</span>
+                      <span>Upload photo</span>
                     </button>
 
                     <input
@@ -819,20 +817,12 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                       onClick={removePhoto}
                       className="w-full py-2 bg-red-50 text-red-600 rounded-lg text-sm font-medium hover:bg-red-100 transition-colors"
                     >
-                      Remove Photo
+                      Remove photo
                     </button>
                   </div>
                 )}
 
-                {!photoUrl && !isCameraOpen && !capturedImage && (
-                  <div className="mt-4 p-4 bg-[#F5F5F0] rounded-lg text-center">
-                    <ImageIcon className="w-8 h-8 text-[#9B9B95] mx-auto mb-2" />
-                    <p className="text-xs text-[#6B6B65]">
-                      A photo can help other residents understand the problem. Avoid including personal information.
-                      You can skip this step if needed.
-                    </p>
-                  </div>
-                )}
+
               </div>
             </div>
           )}
@@ -1250,10 +1240,10 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
             <button
               type="button"
               onClick={handleNext}
-              disabled={isLoading || (step === 3 && !meetsMinimumDescriptionLength(description))}
+              disabled={isLoading || (step === 1 && (isCameraOpen || Boolean(capturedImage))) || (step === 3 && !meetsMinimumDescriptionLength(description))}
               className="px-5 py-2 bg-[#5D866C] text-white rounded-lg text-sm font-semibold hover:bg-[#4E725B] transition-colors flex items-center space-x-1"
             >
-              <span>Next</span>
+              <span>{step === 1 && !photoUrl ? 'Skip' : 'Next'}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           ) : submitState === 'upvoted' ? null : submitState === 'duplicates' ? (
