@@ -473,7 +473,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       }
       // Validate label
       if (!selectedLabel) {
-        setError('Please select a sub-label for the issue.');
+        setError('Choose a problem.');
         return;
       }
       if (selectedLabel === 'Other' && !customLabel.trim()) {
@@ -481,7 +481,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
         return;
       }
       if (!description.trim()) {
-        setError('Please provide a detailed issue description.');
+        setError('Describe the problem.');
         return;
       }
       if (!meetsMinimumDescriptionLength(description)) {
@@ -911,15 +911,12 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
           {step === 3 && (
             <div className="space-y-5">
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* ── Primary Category Dropdown ─────────────────────────────── */}
               <div>
                 <label htmlFor="report-selectedCategory" className="flex items-center gap-1.5 text-sm font-semibold text-[#2D2D2D] mb-1">
-                  <Layers className="w-4 h-4 text-[#5D866C]" />
-                  Main Category *
+                  Category *
                 </label>
-                <p className="text-xs text-[#6B6B65] mb-2">
-                  Select the primary type of civic issue you're reporting.
-                </p>
                 <select id="report-selectedCategory"
                   value={selectedCategory}
                   onChange={(e) => {
@@ -932,11 +929,11 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                   }}
                   className="w-full h-10 px-3 bg-[#F5F5F0] border border-[#E6D8C3] rounded-lg text-sm focus:outline-none focus:border-[#5D866C] text-[#2D2D2D]"
                 >
-                  <option value="">— Select a category —</option>
+                  <option value="">Select category</option>
                   {CATEGORY_NAMES.map((cat) => (
                     <option key={cat} value={cat}>{cat}</option>
                   ))}
-                  <option value="Other">Other (specify below)</option>
+                  <option value="Other">Other</option>
                 </select>
 
                 {/* Custom category input */}
@@ -955,12 +952,8 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               {/* ── Secondary Label Dropdown ──────────────────────────────── */}
               <div>
                 <label htmlFor="report-selectedLabel" className="flex items-center gap-1.5 text-sm font-semibold text-[#2D2D2D] mb-1">
-                  <Tag className="w-4 h-4 text-[#5D866C]" />
-                  Sub-Label *
+                  Problem *
                 </label>
-                <p className="text-xs text-[#6B6B65] mb-2">
-                  Pick the specific problem type within the selected category.
-                </p>
                 <select id="report-selectedLabel"
                   value={selectedLabel}
                   disabled={!selectedCategory}
@@ -971,12 +964,12 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                   }}
                   className="w-full h-10 px-3 bg-[#F5F5F0] border border-[#E6D8C3] rounded-lg text-sm focus:outline-none focus:border-[#5D866C] text-[#2D2D2D] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <option value="">— Select a sub-label —</option>
+                  <option value="">Select problem</option>
                   {subLabels.map((lbl) => (
                     <option key={lbl} value={lbl}>{lbl}</option>
                   ))}
                   {selectedCategory && (
-                    <option value="Other">Other (specify below)</option>
+                    <option value="Other">Other</option>
                   )}
                 </select>
 
@@ -993,57 +986,32 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 )}
               </div>
 
+              </div>
+
               {/* ── Description ──────────────────────────────────────────── */}
               <div>
                 <label htmlFor="report-description" className="block text-sm font-semibold text-[#2D2D2D] mb-1">
                   Description *
                 </label>
-                <p className="text-xs text-[#6B6B65] mb-2">
-                  Describe the issue, its severity, and any nearby landmarks.
-                </p>
                 <textarea id="report-description"
                   rows={4}
                   value={description}
                   onChange={(e) => { invalidateAttempt(); setDescription(e.target.value); }}
-                  placeholder="e.g., Large pothole near the bus stop causing traffic congestion and severe danger to two-wheelers during rainy conditions."
+                  placeholder="What’s wrong? Add a nearby landmark."
                   className="w-full p-3 bg-[#F5F5F0] border border-[#E6D8C3] rounded-lg text-sm focus:outline-none focus:border-[#5D866C]"
                 />
                 <p className="mt-1 text-xs text-[#6B6B65]" aria-live="polite">
-                  {description.trim().length} / {MIN_DESCRIPTION_LENGTH} minimum
-                  {!meetsMinimumDescriptionLength(description) && <span className="ml-2">Add a little more detail to continue.</span>}
+                  {description.trim().length < MIN_DESCRIPTION_LENGTH ? `${MIN_DESCRIPTION_LENGTH - description.trim().length} more characters needed` : `${description.trim().length} characters`}
                 </p>
               </div>
 
               {/* ── Severity ─────────────────────────────────────────────── */}
               <div>
                 <label className="block text-sm font-semibold text-[#2D2D2D] mb-1">
-                  Severity Level *
+                  Severity *
                 </label>
-                {/* <div className="grid grid-cols-3 gap-2">
-                  {(['Low', 'Medium', 'High'] as SeverityType[]).map((lvl) => (
-                    <button
-                      key={lvl}
-                      type="button"
-                      aria-pressed={severity === lvl}
-                        onClick={() => setSeverity(lvl)}
-                      className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-all ${
-                        severity === lvl
-                          ? lvl === 'High'
-                            ? 'bg-orange-500 text-white border-orange-500 shadow-sm'
-                            : lvl === 'Medium'
-                            ? 'bg-yellow-500 text-white border-yellow-500 shadow-sm'
-                            : 'bg-blue-500 text-white border-blue-500 shadow-sm'
-                          : 'bg-[#F5F5F0] text-[#6B6B65] border-[#E6D8C3] hover:bg-white'
-                      }`}
-                    >
-                      {lvl}
-                    </button>
-                  ))}
-                </div> */}
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-[#1A1A1A] uppercase tracking-wider">
-                  </label>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     {(
                       [
                         {
@@ -1088,18 +1056,6 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
                 </div>
               </div>
 
-              {/* ── Suggested department Live Preview ───────────────────── */}
-              {description && (
-                <div className="p-3 bg-[#5D866C]/10 border border-[#5D866C]/30 rounded-xl space-y-1">
-                  <div className="flex items-center space-x-2 text-[#5D866C] font-semibold text-xs">
-                    <span>Suggested department · not dispatched</span>
-                  </div>
-                  <p className="text-xs font-bold text-[#2D2D2D]">{authority.organization}</p>
-                  <p className="text-xs text-[#6B6B65]">
-                    {authority.department} · No response time is confirmed.
-                  </p>
-                </div>
-              )}
 
             </div>
           )}
