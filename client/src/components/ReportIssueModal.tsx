@@ -453,18 +453,18 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
       setStep(2);
     } else if (step === 2) {
       if (!locationConfirmed) {
-        setError('Please select a valid location on the map');
+        setError('Place a pin on the map.');
         return;
       }
       if (!location.locality.trim()) {
-        setError('Please enter locality / area name');
+        setError('Enter the street or area.');
         return;
       }
       setStep(3);
     } else if (step === 3) {
       // Validate category
       if (!selectedCategory) {
-        setError('Please select a main category for the issue.');
+        setError('Choose a category.');
         return;
       }
       if (selectedCategory === 'Other' && !customCategory.trim()) {
@@ -832,11 +832,8 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-[#2D2D2D] mb-1">
-                  Pinpoint Location on Map
+                  Location
                 </label>
-                <p className="text-xs text-[#6B6B65] mb-2">
-                  Choose the exact spot with the map, its center control or coordinates.
-                </p>
 
                 <LocationPicker
                   initialPosition={
@@ -852,7 +849,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               {isGeocoding && (
                 <div className="flex items-center space-x-2 text-xs text-[#5D866C]">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Fetching address details...</span>
+                  <span>Finding address…</span>
                 </div>
               )}
 
@@ -860,7 +857,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <div>
                   <label htmlFor="report-location-locality" className="block text-xs font-semibold text-[#2D2D2D] mb-1">
-                    Locality / Street *
+                    Street / area *
                   </label>
                   <input id="report-location-locality"
                     type="text"
@@ -873,7 +870,7 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
                 <div>
                   <label htmlFor="report-location-city" className="block text-xs font-semibold text-[#2D2D2D] mb-1">
-                    City / Town *
+                    City *
                   </label>
                   <input id="report-location-city"
                     type="text"

@@ -14,7 +14,7 @@ export function PlaceSuggestions({ places, active, id, onSelect }: { places: Pla
     </li>)}
   </ul>;
 }
-export function LocationSearch({ onSelect, selectedAddress = '', onClear }: { onSelect: (place: Place) => void; selectedAddress?: string; onClear?: () => void }) {
+export function LocationSearch({ onSelect, selectedAddress = '', onClear, showSelectedAddress = true }: { onSelect: (place: Place) => void; selectedAddress?: string; onClear?: () => void; showSelectedAddress?: boolean }) {
   const store = useMemo(() => createLocationSearch(searchPlaces), []);
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const [open, setOpen] = useState(false);
@@ -39,13 +39,13 @@ export function LocationSearch({ onSelect, selectedAddress = '', onClear }: { on
     <p id={`${id}-help`} className={hasGeocodingKey && (!state.query.trim() || state.query.trim().length >= 3) ? 'sr-only' : 'text-xs text-[#6B6B65] mt-1'}>
       {hasGeocodingKey ? state.query.trim().length > 0 && state.query.trim().length < 3 ? 'Type 3+ characters' : 'Search by address, area or landmark.' : 'Location search unavailable.'}
     </p>
-    {selectedAddress && <div className="mt-1 space-y-1"><p className="text-sm break-words"><span className="sr-only">Selected place: </span>{selectedAddress}</p><SearchAttribution /></div>}
+    {selectedAddress && showSelectedAddress && <div className="mt-1 space-y-1"><p className="text-sm break-words"><span className="sr-only">Selected place: </span>{selectedAddress}</p><SearchAttribution /></div>}
     <p role="status" aria-live="polite" className="sr-only">{state.status === 'loading' ? 'Searching locations.' : state.status === 'success' ? `${state.results.length} locations found. Use arrow keys and Enter to choose.` : state.status === 'error' ? state.error : ''}</p>
     {shown && <div className="absolute top-full mt-1 inset-x-0 z-[1100] bg-white border border-[#C2C8C0] rounded-xl shadow-lg overflow-hidden">
       <PlaceSuggestions places={state.results} active={active} id={`${id}-list`} onSelect={select} />
       {state.results.length > 0 && <div className="px-3 py-2 border-t border-[#E6D8C3]"><SearchAttribution /></div>}
       {state.status === 'loading' && <p className="px-3 pb-3 text-sm">Searching…</p>}
-      {state.status === 'success' && !state.results.length && <p className="px-3 pb-3 text-sm">No places found. Try adding a city.</p>}
+      {state.status === 'success' && !state.results.length && <p className="px-3 pb-3 text-sm">Street not found? Search the area, then place a pin.</p>}
       {state.status === 'error' && <div className="px-3 pb-2 text-sm"><p>{state.error}</p><button type="button" className="min-h-11 font-semibold text-[#2C5339] underline" onClick={() => store.setQuery(state.query)}>Retry</button></div>}
     </div>}
   </div>;

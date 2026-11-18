@@ -78,27 +78,32 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ initialPosition,
 
   return (
     <div className="space-y-3">
-      <LocationSearch selectedAddress={searchedPlace?.address} onSelect={(place) => select(place.latitude, place.longitude, place)} onClear={() => setSearchedPlace(null)} />
-      <p className="text-sm text-[#4B4B45]">Search for an address, select a point, pan the map with arrow keys and choose its center, or enter coordinates. Location access is optional.</p>
+      <LocationSearch showSelectedAddress={false} selectedAddress={searchedPlace?.address} onSelect={(place) => select(place.latitude, place.longitude, place)} onClear={() => setSearchedPlace(null)} />
       <button type="button" onClick={getCurrentLocation} disabled={isLocating} className="min-h-11 px-3 bg-white rounded-lg border border-gray-300 text-[#2C5339] font-semibold flex items-center gap-2">
         {isLocating ? <Loader2 className="w-5 h-5 animate-spin" /> : <MapPin className="w-5 h-5" />}
         {isLocating ? 'Finding your location…' : 'Use my location'}
       </button>
       <div className="relative z-0" style={{ height }}>
         <MapContainer center={initialPosition ?? [13.0827, 80.2707]} zoom={15} keyboard={true} style={{ height: '100%', width: '100%', borderRadius: '12px' }} scrollWheelZoom={true}>
-          <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          <TileLayer attribution='<a href="https://www.geoapify.com/">Geoapify</a> · &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
           <PlaceNavigation place={searchedPlace} />
           <MapSelection position={searchedPlace ? null : position} onSelect={select} />
           {position && <Marker position={position} title="Selected report location" alt="Selected report location" />}
         </MapContainer>
       </div>
+      {searchedPlace?.address && <p className="rounded-lg bg-[#F5F5F0] px-3 py-2 text-sm leading-relaxed text-[#4B4B45] break-words"><span className="sr-only">Selected location: </span>{searchedPlace.address}</p>}
+      <details>
+        <summary className="cursor-pointer text-sm text-[#3F654C] underline underline-offset-2">Enter coordinates</summary>
+        <div className="mt-3 space-y-3">
       <div className="grid sm:grid-cols-2 gap-3">
         <label className="text-sm font-semibold text-[#2D2D2D]">Latitude<input type="number" step="any" min={-90} max={90} value={latitude} onChange={(event) => setLatitude(event.target.value)} className="mt-1 w-full min-h-11 px-3 border border-gray-300 rounded-lg text-base" /></label>
         <label className="text-sm font-semibold text-[#2D2D2D]">Longitude<input type="number" step="any" min={-180} max={180} value={longitude} onChange={(event) => setLongitude(event.target.value)} className="mt-1 w-full min-h-11 px-3 border border-gray-300 rounded-lg text-base" /></label>
       </div>
       <button type="button" onClick={useCoordinates} className="min-h-11 px-3 border border-gray-300 rounded-lg text-[#2C5339] font-semibold">Use coordinates</button>
+        </div>
+      </details>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <p role="status" className="text-sm text-[#4B4B45]">{position ? `Selected: ${position[0].toFixed(6)}, ${position[1].toFixed(6)}` : 'No location selected. The map starts in Chennai as a viewing reference.'}</p>
+      <p role="status" className={searchedPlace?.address ? 'sr-only' : 'text-sm text-[#4B4B45]'}>{position ? 'Location selected' : 'Place a pin to continue.'}</p>
     </div>
   );
 };
