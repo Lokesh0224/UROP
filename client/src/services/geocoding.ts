@@ -27,7 +27,18 @@ export function parsePlaces(data: unknown): Place[] {
 export async function searchPlaces(query: string, signal: AbortSignal, key = geocodingKey): Promise<Place[]> {
   if (!key) throw new Error('Address search is not configured. Use the map or coordinates instead.');
   const params = new URLSearchParams({ text: query, apiKey: key, format: 'json', limit: '6', lang: 'en', bias: 'proximity:80.2707,13.0827' });
-  const response = await fetch(`https://api.geoapify.com/v1/geocode/autocomplete?${params}`, { signal, credentials: 'omit', referrerPolicy: 'strict-origin-when-cross-origin' });
-  if (!response.ok) throw new Error(response.status === 429 ? 'Address search is busy. Wait a moment, then retry.' : response.status === 401 || response.status === 403 ? 'Address search is unavailable. Use the map or coordinates, or contact support.' : 'Could not search locations. Check your connection and retry.');
-  return parsePlaces(await response.json());
+  const request = async (endpoint: 'autocomplete' | 'search') => {
+    const response = await fetch(`https://api.geoapify.com/v1/geocode/${endpoint}?${params}`, { signal, credentials: 'omit', referrerPolicy: 'strict-origin-when-cross-origin' });
+    if (!response.ok) throw new Error(response.status === 429 ? 'Address search is busy. Wait a moment, then retry.' : response.status === 401 || response.status === 403 ? 'Address search is unavailable. Use the map or coordinates, or contact support.' : 'Could not search locations. Check your connection and retry.');
+    return response.json();
+  };
+  const suggestions = parsePlaces(await request('autocomplete'));
+  if (suggestions.length || signal.aborted) return suggestions;
+  // Full addresses can be absent from autocomplete. Reject low-confidence
+  // fallback matches so similarly named streets are not presented as exact hits.
+  const fallback = await request('search');
+  if (!Array.isArray(fallback.results)) throw new Error('Location search returned an unreadable response. Please retry.');
+  return parsePlaces({ results: fallback.results.filter((result: { rank?: { confidence?: number } }) =>
+    typeof result.rank?.confidence === 'number' && result.rank.confidence >= 0.8
+  ) });
 }

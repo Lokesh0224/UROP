@@ -75,3 +75,33 @@ describe('report location selection', () => {
     requestCurrentPosition({ getCurrentPosition: (_success, error) => error?.({} as GeolocationPositionError) }, select, fail); expect(fail).toHaveBeenCalledOnce();
   });
 });
+
+describe('full-address fallback', () => {
+  it('uses full geocoding only when autocomplete is empty and rejects low-confidence streets', async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [
+        { formatted: 'Wrong neighbourhood', lat: 13, lon: 80, rank: { confidence: 0 } },
+        { formatted: 'Exact address', lat: 13.1, lon: 80.2, rank: { confidence: 0.95 } },
+      ] }) });
+    vi.stubGlobal('fetch', fetch);
+    const signal = new AbortController().signal;
+    const results = await searchPlaces('a complete street address', signal, 'test-key');
+    expect(results.map(item => item.address)).toEqual(['Exact address']);
+    expect(new URL(fetch.mock.calls[1][0]).pathname).toBe('/v1/geocode/search');
+    expect(fetch.mock.calls[1][1].signal).toBe(signal);
+  });
+  it('keeps good autocomplete results without an extra provider request', async () => {
+    const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [{ formatted: 'Puzhal, Chennai', lat: 13.159, lon: 80.203 }] }) });
+    vi.stubGlobal('fetch', fetch);
+    expect(await searchPlaces('Puzhal', new AbortController().signal, 'test-key')).toHaveLength(1);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+  it('does not present uncertain fallback matches as the requested street', async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [{ formatted: 'Murugesan Street in another neighbourhood', lat: 13, lon: 80, rank: { confidence: 0 } }] }) });
+    vi.stubGlobal('fetch', fetch);
+    expect(await searchPlaces('Puzhal Murugesan Street', new AbortController().signal, 'test-key')).toEqual([]);
+  });
+});
