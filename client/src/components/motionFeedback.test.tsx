@@ -7,16 +7,16 @@ import { IssueSkeleton } from './IssueSkeleton';
 
 describe('accessible motion fallbacks', () => {
   it('renders a readable report reference and action without animation or JavaScript', () => {
-    const html = renderToStaticMarkup(<SubmissionReceipt receipt={{ id: 'actual-server-id', kind: 'created' }} onView={() => {}} />);
-    expect(html).toContain('Your report is recorded.');
-    expect(html).toContain('actual-server-id');
+    const html = renderToStaticMarkup(<SubmissionReceipt receipt={{ id: 'actual-server-id', reference: 'AP-1042', kind: 'created' }} onView={() => {}} />);
+    expect(html).toContain('Report submitted');
+    expect(html).toContain('AP-1042');
+    expect(html).not.toContain('actual-server-id');
     expect(html).toContain('View report');
-    expect(html).toContain('role="status"');
-    expect(html).toContain('pathLength="1"');
+    expect(html).toContain('submission-success-title');
   });
   it('distinguishes supporting an existing report from creating a new one', () => {
     const html = renderToStaticMarkup(<SubmissionReceipt receipt={{ id: 'existing-report', kind: 'supported' }} onView={() => {}} />);
-    expect(html).toContain('Your support is recorded.');
+    expect(html).toContain('Upvote added');
     expect(html).not.toContain('Your report was saved.');
   });
   it('keeps voted reports disabled, preserving the one-way upvote API', () => {

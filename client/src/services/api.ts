@@ -49,6 +49,7 @@ export const authAPI = {
 };
 
 export interface ReportSuggestion {
+  reference?: string;
   _id: string;
   description: string;
   category: string;

@@ -76,7 +76,7 @@ export const ReportSearch: React.FC = () => {
           aria-activedescendant={shown && active >= 0 ? `${id}-option-${active}` : undefined}
           autoComplete="off"
           maxLength={100}
-          placeholder="Search reports…"
+          placeholder="Search reports or AP number…"
           value={query}
           onChange={event => { setQuery(event.target.value); setOpen(true); setActive(-1); }}
           onFocus={() => setOpen(true)}
@@ -106,7 +106,7 @@ export const ReportSearch: React.FC = () => {
             {matches.map((issue, index) => (
               <li key={issue._id} id={`${id}-option-${index}`} role="option" aria-selected={active === index} onMouseDown={event => event.preventDefault()} onClick={() => select(index)} className={`cursor-pointer rounded-lg px-3 py-3 ${active === index ? 'bg-[#E7EFE9]' : 'hover:bg-[#F5F5F0]'}`}>
                 <span className="block text-sm text-[#2D2D2D] line-clamp-1">{issue.description}</span>
-                <span className="block mt-1 text-xs text-[#6B6B65] truncate">{[issue.label || issue.category, issue.location.locality || issue.location.city].filter(Boolean).join(' · ')}</span>
+                <span className="block mt-1 text-xs text-[#6B6B65] truncate">{[issue.reference, issue.label || issue.category, issue.location.locality || issue.location.city].filter(Boolean).join(' · ')}</span>
               </li>
             ))}
             <li id={`${id}-option-${matches.length}`} role="option" aria-selected={active === matches.length} onMouseDown={event => event.preventDefault()} onClick={showResults} className={`cursor-pointer rounded-lg px-3 py-3 text-sm font-medium text-[#3F654C] break-words ${active === matches.length ? 'bg-[#E7EFE9]' : 'hover:bg-[#F5F5F0]'}`}>

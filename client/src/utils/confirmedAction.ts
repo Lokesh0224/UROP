@@ -32,11 +32,11 @@ export function createConfirmedAction<T>() {
   };
 }
 
-export type ReportReceipt = { id: string; kind: 'created' | 'supported' };
+export type ReportReceipt = { id: string; reference?: string; kind: 'created' | 'supported' };
 
-export function receiptFromReport(report: { _id: string }): ReportReceipt {
+export function receiptFromReport(report: { _id: string; reference?: string }): ReportReceipt {
   if (!report || typeof report._id !== 'string' || !report._id.trim()) {
     throw new Error('The report reference could not be read. Check My Issues before trying again.');
   }
-  return { id: report._id, kind: 'created' };
+  return { id: report._id, ...(report.reference ? { reference: report.reference } : {}), kind: 'created' };
 }

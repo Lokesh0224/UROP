@@ -1,3 +1,4 @@
+import { nextReportReference } from '../services/reportReference.js';
 import { reportSearchQuery } from '../services/reportSearch.js';
 import { IssueApiError } from '../services/issueQuery.js';
 import { RequestHandler, Response } from 'express';
@@ -105,6 +106,7 @@ export const createIssue = async (req: AuthenticatedRequest, res: Response): Pro
     }
 
     const newIssue = await Issue.create({
+      reference: await nextReportReference(),
       userId: user._id,
       photoUrl: photoUrl || '',
       category: String(category).trim(),
@@ -571,7 +573,7 @@ export const searchReports: RequestHandler = async (req, res) => {
     const { query, filter } = reportSearchQuery(req.query.q);
     if (query.length < 2) { res.json([]); return; }
     const matches = await Issue.find(filter)
-      .select('_id description category label location.city location.locality status')
+      .select('_id reference description category label location.city location.locality status')
       .sort({ upvotes: -1, createdAt: -1, _id: -1 }).limit(5).lean();
     res.json(matches);
   } catch (error) {

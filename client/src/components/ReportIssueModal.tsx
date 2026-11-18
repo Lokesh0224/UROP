@@ -611,13 +611,13 @@ export const ReportIssueModal: React.FC<ReportIssueModalProps> = ({
 
   return createPortal(
     <div className="motion-scrim fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" tabIndex={-1} className="motion-dialog bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border border-[#E6D8C3] overflow-hidden">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" tabIndex={-1} className={`motion-dialog bg-white rounded-2xl w-full ${receipt ? 'max-w-sm' : 'max-w-2xl'} max-h-[90vh] flex flex-col shadow-2xl border border-[#E6D8C3] overflow-hidden`}>
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-[#E6D8C3] flex items-center justify-between bg-[#F5F5F0]">
           <div>
             <h2 id="report-dialog-title" className="text-lg font-bold text-[#2D2D2D]">Report an issue</h2>
             <p className="text-xs text-[#6B6B65]">
-              {receipt ? 'Confirmation' : <>{step} / 4 ·{' '}
+              {receipt ? null : <>{step} / 4 ·{' '}
               {step === 1
                 ? 'Photo'
                 : step === 2

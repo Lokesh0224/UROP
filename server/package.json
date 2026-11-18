@@ -10,7 +10,8 @@
     "backfill:coordinates": "tsx src/utils/backfillCoordinates.ts",
     "test": "vitest run",
     "seed:government": "tsx src/scripts/seedGovernment.ts",
-    "backfill:issue-status": "tsx src/scripts/backfillIssueStatus.ts"
+    "backfill:issue-status": "tsx src/scripts/backfillIssueStatus.ts",
+    "backfill:report-references": "tsx src/scripts/backfillReportReferences.ts"
   },
   "dependencies": {
     "@types/multer": "^2.2.0",

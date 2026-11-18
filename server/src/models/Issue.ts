@@ -19,6 +19,7 @@ export interface IIssue extends Document {
   _id: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
   photoUrl?: string;
+  reference?: string;
   isSample: boolean;
   status: IssueStatus;
   municipalityId?: mongoose.Types.ObjectId | null;
@@ -88,6 +89,7 @@ const IssueSchema: Schema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     photoUrl: { type: String, required: false, default: '' },
+    reference: { type: String, unique: true, sparse: true, immutable: true, match: /^AP-\d{4,}$/ },
     status: { type: String, enum: ISSUE_STATUSES, default: 'Reported', index: true },
     municipalityId: { type: Schema.Types.ObjectId, default: null },
     resolution: {

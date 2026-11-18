@@ -95,6 +95,7 @@ export const IssueDetails: React.FC = () => {
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
         </button>
+        {issue.reference && <span className="text-sm font-medium text-[#6B6B65] tabular-nums">{issue.reference}</span>}
 
         <button
           onClick={() => {

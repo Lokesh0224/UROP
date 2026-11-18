@@ -33,7 +33,7 @@ export const getMutableIssue = async (id: string) => {
   return issue;
 };
 
-const GOVERNMENT_FIELDS = '_id userId photoUrl isSample category label description severity location upvotes status resolution municipalityId createdAt updatedAt';
+const GOVERNMENT_FIELDS = '_id reference userId photoUrl isSample category label description severity location upvotes status resolution municipalityId createdAt updatedAt';
 const PUBLIC_EVENT_FIELDS = 'type fromStatus toStatus message evidenceUrl createdAt actorRole -_id';
 
 function scalar(query: Record<string, unknown>, key: string): string | undefined {
@@ -67,7 +67,7 @@ export async function listGovernmentIssues(query: Record<string, unknown>) {
   if (q) {
     const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     if (escaped.length > 100) throw new IssueApiError(400, 'Escaped search query must be at most 100 characters.');
-    filter.description = { $regex: escaped, $options: 'i' };
+    filter.$and = [...(filter.$and ?? []), { $or: [{ description: { $regex: escaped, $options: 'i' } }, { reference: { $regex: escaped, $options: 'i' } }] }];
   }
   const sort = scalar(query, 'sort') ?? 'newest';
   const sorts: Record<string, any> = { newest: { createdAt: -1, _id: -1 }, oldest: { createdAt: 1, _id: 1 }, upvotes: { upvotes: -1, createdAt: -1, _id: -1 } };

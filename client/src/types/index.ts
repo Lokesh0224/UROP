@@ -78,6 +78,7 @@ export interface IssueUserSnippet {
 }
 
 export interface Issue {
+  reference?: string;
   status?: IssueStatus;
   resolution?: IssueResolution;
   hasUpvoted?: boolean;
