@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Loader2, Search } from 'lucide-react';
 import { GovernmentIssueList, ISSUE_CATEGORIES, ISSUE_STATUSES } from '../../types';
 import { governmentAPI, governmentError } from '../../services/governmentApi';
@@ -8,6 +8,10 @@ import { StatusBadge } from '../../components/StatusBadge';
 
 const field = 'w-full min-h-11 border border-[#C2A68C] rounded-lg bg-white px-3 text-sm focus:outline-[#3F654C]';
 export const GovernmentDashboard: React.FC = () => {
+  const navigate = useNavigate();
+  const referenceLookup = useRef<AbortController | null>(null);
+  const [openingReport, setOpeningReport] = useState(false);
+  useEffect(() => () => referenceLookup.current?.abort(), []);
   const [params, setParams] = useSearchParams(); const key = params.toString();
   const filters = useMemo(() => ({ ...filtersFromQuery(new URLSearchParams(key)), state: '', city: '' }), [key]);
   const [search, setSearch] = useState(filters.q), [data, setData] = useState<GovernmentIssueList | null>(null);
@@ -33,6 +37,24 @@ export const GovernmentDashboard: React.FC = () => {
     return () => controller.abort();
   }, [filters, retry, setParams]);
   const update = (patch: Partial<GovernmentFilters>, replace = false) => setParams(filtersToQuery({ ...filters, ...patch, page: patch.page ?? 1 }), { replace });
+  const submitSearch = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!validGovernmentSearch(search)) return;
+    const match = /^AP[\s-]?(\d{4,})$/i.exec(search.trim());
+    if (!match) { update({ q: search.trim() }); return; }
+    referenceLookup.current?.abort();
+    const controller = new AbortController(); referenceLookup.current = controller;
+    setOpeningReport(true); setError('');
+    const reference = `AP-${match[1]}`;
+    try {
+      const result = await governmentAPI.getIssues({ ...defaultGovernmentFilters, q: reference }, controller.signal);
+      if (controller.signal.aborted) return;
+      const issue = result.issues.find(item => item.reference === reference);
+      if (issue) navigate(`/government/issues/${encodeURIComponent(issue._id)}`);
+      else { update({ ...defaultGovernmentFilters, q: reference }); setError('Report not found.'); }
+    } catch (err) { if (!controller.signal.aborted) setError(governmentError(err)); }
+    finally { if (!controller.signal.aborted) setOpeningReport(false); }
+  };
   const hasFilters = ['status', 'category', 'severity', 'q'].some(name => Boolean(filters[name as keyof GovernmentFilters]));
   return <div className="space-y-6">
     <h1 className="text-2xl sm:text-3xl font-semibold">Reports</h1>
@@ -43,14 +65,15 @@ export const GovernmentDashboard: React.FC = () => {
         <div><label className="block text-sm font-semibold mb-2" htmlFor="filter-severity">Severity</label><select id="filter-severity" className={field} value={filters.severity} onChange={e => update({ severity: e.target.value as GovernmentFilters['severity'] })}><option value="">All severities</option>{['Low', 'Medium', 'High'].map(severity => <option key={severity}>{severity}</option>)}</select></div>
         <div><label className="block text-sm font-semibold mb-2" htmlFor="filter-sort">Sort</label><select id="filter-sort" className={field} value={filters.sort} onChange={e => update({ sort: e.target.value as GovernmentFilters['sort'] })}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="upvotes">Most supported</option></select></div>
       </div>
-      <div className="mt-4 flex flex-wrap items-start gap-3" role="search">
+      <form onSubmit={submitSearch} className="mt-4 flex flex-wrap items-start gap-3" role="search">
         <div className="flex-1 min-w-48">
-          <label htmlFor="filter-search" className="sr-only">Search reports</label>
-          <div className="relative"><Search aria-hidden="true" className="w-4 h-4 absolute left-3 top-3.5 text-[#6B6B65]" /><input id="filter-search" className={`${field} pl-9`} maxLength={100} value={search} onChange={e => setSearch(e.target.value)} aria-invalid={!validGovernmentSearch(search)} aria-describedby={!validGovernmentSearch(search) ? 'search-help' : undefined} placeholder="Search reports…" /></div>
+          <label htmlFor="filter-search" className="sr-only">Search reports or AP number</label>
+          <div className="relative"><Search aria-hidden="true" className="w-4 h-4 absolute left-3 top-3.5 text-[#6B6B65]" /><input id="filter-search" className={`${field} pl-9`} maxLength={100} value={search} onChange={e => { referenceLookup.current?.abort(); setOpeningReport(false); setSearch(e.target.value); }} aria-invalid={!validGovernmentSearch(search)} aria-describedby={!validGovernmentSearch(search) ? 'search-help' : undefined} placeholder="Search reports or AP number…" /></div>
           {!validGovernmentSearch(search) && <p id="search-help" className="mt-1.5 text-xs text-red-800" role="alert">Search is too long.</p>}
         </div>
-        {hasFilters && <button type="button" className="min-h-11 px-3 text-sm text-[#3F654C] underline underline-offset-4" onClick={() => { setSearch(''); setParams(filtersToQuery(defaultGovernmentFilters)); }}>Clear</button>}
-      </div>
+        <button type="submit" disabled={openingReport || !validGovernmentSearch(search)} className="min-h-11 rounded-lg border border-[#C2A68C] px-4 text-sm font-medium text-[#3F654C] disabled:opacity-50">{openingReport ? 'Opening…' : 'Search'}</button>
+        {hasFilters && <button type="button" className="min-h-11 px-3 text-sm text-[#3F654C] underline underline-offset-4" onClick={() => { referenceLookup.current?.abort(); setOpeningReport(false); setSearch(''); setParams(filtersToQuery(defaultGovernmentFilters)); }}>Clear</button>}
+      </form>
     </section>
     {error && <div ref={errorRef} role="alert" tabIndex={-1} className="bg-red-50 text-red-800 rounded-lg p-4 text-sm">{error} <button className="underline ml-2 min-h-11" onClick={() => setRetry(v => v + 1)}>Retry</button></div>}
     <section aria-label="Reports" aria-busy={loading} className="bg-white border border-[#E6D8C3] rounded-xl overflow-hidden">

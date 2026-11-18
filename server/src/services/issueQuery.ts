@@ -67,7 +67,10 @@ export async function listGovernmentIssues(query: Record<string, unknown>) {
   if (q) {
     const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     if (escaped.length > 100) throw new IssueApiError(400, 'Escaped search query must be at most 100 characters.');
-    filter.$and = [...(filter.$and ?? []), { $or: [{ description: { $regex: escaped, $options: 'i' } }, { reference: { $regex: escaped, $options: 'i' } }] }];
+    const reference = /^AP[\s-]?(\d{4,})$/i.exec(q);
+    filter.$and = [...(filter.$and ?? []), reference
+      ? { reference: `AP-${reference[1]}` }
+      : { $or: [{ description: { $regex: escaped, $options: 'i' } }, { reference: { $regex: escaped, $options: 'i' } }] }];
   }
   const sort = scalar(query, 'sort') ?? 'newest';
   const sorts: Record<string, any> = { newest: { createdAt: -1, _id: -1 }, oldest: { createdAt: 1, _id: 1 }, upvotes: { upvotes: -1, createdAt: -1, _id: -1 } };

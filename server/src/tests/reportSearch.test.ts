@@ -9,6 +9,19 @@ afterEach(clearFixtures);
 afterAll(async () => { await env?.close(); });
 
 describe('report search', () => {
+  it('matches government references exactly and preserves status filters', async () => {
+    const user = await actors();
+    const target = await Issue.create(fixtureIssue(user.citizen._id, { reference: 'AP-1234', status: 'Reported' }));
+    await Issue.create(fixtureIssue(user.citizen._id, { reference: 'AP-12345', status: 'Closed' }));
+    for (const q of ['AP-1234', 'ap-1234', 'AP1234']) {
+      const result = await env.request(`/api/government/issues?q=${q}`, 'GET', undefined, user.governmentToken);
+      expect(result.status).toBe(200);
+      expect(result.body.issues.map((item: any) => item._id)).toEqual([String(target._id)]);
+      expect(result.body.issues[0].reference).toBe('AP-1234');
+    }
+    const excluded = await env.request('/api/government/issues?q=AP-1234&status=Closed', 'GET', undefined, user.governmentToken);
+    expect(excluded.body.total).toBe(0);
+  });
   it('allocates unique references during simultaneous submissions', async () => {
     const references = await Promise.all(Array.from({ length: 12 }, () => nextReportReference()));
     expect(new Set(references).size).toBe(12);
