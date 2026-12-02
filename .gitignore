@@ -1,18 +1,35 @@
+# Dependencies and build output
 node_modules/
 dist/
 build/
-.env
+*.tsbuildinfo
+
+# Local environment files; keep safe templates trackable
+.env*
+!.env.example
+!.env.*.example
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local tools, deployment state and logs
 .DS_Store
-uploads/
-*.log
-.tsbuildinfo
 .vscode/
 .idea/
-backfill-coordinates-*.json
 .impeccable/
 .vercel/
-.venv/
-__pycache__/
+*.log
+
+# Runtime uploads, model downloads and one-off exports
+uploads/
 ai-service/models/
-.vercel
-.env*
+backfill-coordinates-*.json
