@@ -1,0 +1,10 @@
+{
+  "changed_parameter_tensors": 197,
+  "prediction_metrics_verified": true,
+  "model_cache_main_revisions": {
+    "sentence-transformers/all-MiniLM-L6-v2": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "sentence-transformers/all-MiniLM-L12-v2": "a50ef00143b4d5391434df20ae11632588ac25be",
+    "sentence-transformers/all-mpnet-base-v2": "e8c3b32edf5434bc2275fc9bab85f82640a19130"
+  },
+  "checkpoint_sha256": "58b9e7c2c63e8ba32d4fc73d9ec2f2e3c755864bdbc84300b257f7671bd78039"
+}
