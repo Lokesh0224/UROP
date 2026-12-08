@@ -1,211 +1,297 @@
 # AP-Needs
 
-AP-Needs is a civic-issue reporting app. Before an authenticated report is created, the Node backend checks for nearby reports with the same category and label, and can ask a local Python service to compare their descriptions. The check is fail-open: if it finds no likely match or the scoring service is unavailable, the report proceeds to normal creation.
+A civic issue reporting platform that connects residents with government teams to report, track, and resolve local problems.
 
-## Duplicate-check flow
+AP-Needs brings location-based reporting, community support, and official updates into one workflow. Residents can document an issue, discover nearby reports, and follow its progress. Government users work from a dedicated portal to review reports, communicate updates, and record resolutions.
+
+[Features](#features) · [Architecture](#architecture) · [UML Diagrams](#uml-diagrams) · [Getting Started](#getting-started) · [Documentation](#documentation)
+
+## Features
+
+- **Citizen reporting:** Submit categorized issues with descriptions, severity, location, and optional photos.
+- **Map and search:** Explore reports on an interactive map, search by report reference or description, and filter by location.
+- **Duplicate detection:** Compare nearby reports using semantic similarity and support an existing report when it describes the same problem.
+- **Community support:** Upvote active reports, with separate annual allowances for posting and supporting issues.
+- **Government workspace:** Review and filter reports, manage issue statuses, add official comments, and submit resolution remarks with optional evidence.
+- **Progress tracking:** View report history, official updates, and resolution details through citizen timelines.
+- **Role-based access:** Separate citizen and government experiences, with email/password authentication and Google sign-in for citizens.
+
+## Architecture
+
+The application is organized as three services. The React client communicates with the Express API, which manages authentication, issue workflows, and MongoDB persistence. The API calls a separate Python service for semantic duplicate scoring.
+
+| Component | Technology | Responsibility |
+| --- | --- | --- |
+| Web client | React, TypeScript, Vite, Tailwind CSS | Citizen and government interfaces |
+| Backend API | Node.js, Express, TypeScript, Mongoose | Authentication, reports, support quotas, and issue history |
+| AI service | FastAPI, Sentence Transformers, NumPy | Description embeddings and cosine similarity using MiniLM |
+| Database | MongoDB | Users, geospatial issue data, and event history |
+| Maps and location | Leaflet, OpenStreetMap, Geoapify | Interactive maps and address search |
+| Image storage | Cloudinary or local filesystem | Citizen photos and government evidence |
+
+Duplicate detection first narrows candidates by matching category and label within a geographic radius, then compares descriptions. Resolved, closed, and sample reports are excluded. Similarity scores guide the reporting interface; they are not probabilities. If scoring is unavailable, the reporting flow continues with normal submission.
+
+### Repository Structure
 
 ```text
-User submits report
-        |
-        v
-POST /api/issues/check-duplicates
-        |
-        v
-MongoDB $near: within 100 m, exact category AND label; no status filter
-        |
-        +-- no candidates --------------------------> create directly
-        |
-        +-- candidates -> Node sends descriptions only to Python scorer
-                              |
-                              +-- none / low -------> create directly
-                              +-- medium -----------> user chooses upvote or submit as new
-                              +-- high -------------> upvote a match
-                                                   or submit only if every match
-                                                   is quota-exhausted; own/already-
-                                                   upvoted matches block submission
+civic-sense/
+├── client/                 React frontend and UI tests
+├── server/                 Express API, Mongoose models, and backend tests
+├── ai-service/             FastAPI scoring service and Python tests
+│   └── experiments/        Model evaluation and experimentation
+├── DEPLOYMENT.md           Deployment notes
+└── README.md
 ```
 
-The issue model has no status field, so the candidate query does not filter by status. Scores are cosine similarities used by the backend to choose tiers; the client does not show them as probabilities.
+## UML Diagrams
 
-## Prerequisites and local services
+The diagrams below reflect the current implementation and render directly on GitHub using Mermaid.
 
-- Node.js and npm for the backend and frontend.
-- Python 3.10 or newer for the scoring service.
-- MongoDB for persistent data. Development can fall back to temporary MongoDB Memory Server. Production requires a reachable `MONGODB_URI` and never falls back to temporary storage.
-- The default MiniLM model is downloaded the first time the AI service starts unless it is already cached or a local model path is configured.
+### Domain Model
 
-Install the Node dependencies once from the repository root:
+`User`, `Issue`, and `IssueEvent` are MongoDB documents. `Location` and `Resolution` are embedded objects. Relationships between documents use ObjectId references; `?` marks optional fields.
+
+```mermaid
+classDiagram
+    direction TB
+
+    class User {
+        ObjectId _id
+        UserRole role
+        ObjectId municipalityId?
+        string googleId?
+        string name
+        string email
+        string password?
+        string avatar?
+        number postsCountYear
+        number upvotesCountYear
+        number lastResetYear
+    }
+
+    class Issue {
+        ObjectId _id
+        ObjectId userId
+        string reference?
+        string photoUrl?
+        string category
+        string label
+        string description
+        Severity severity
+        IssueStatus status
+        ObjectId municipalityId?
+        boolean isSample
+        number upvotes
+        ObjectId[] upvotedBy
+    }
+
+    class Location {
+        string type = Point
+        number[] coordinates
+        number latitude
+        number longitude
+        string country
+        string state
+        string district
+        string city
+        string locality
+    }
+
+    class Resolution {
+        string remarks?
+        string evidenceUrl?
+        Date resolvedAt?
+        ObjectId resolvedBy?
+    }
+
+    class IssueEvent {
+        ObjectId _id
+        ObjectId issueId
+        ObjectId actorId
+        UserRole actorRole
+        IssueEventType type
+        IssueStatus fromStatus?
+        IssueStatus toStatus?
+        string message?
+        string evidenceUrl?
+        Date createdAt
+    }
+
+    class UserRole {
+        <<enumeration>>
+        citizen
+        government
+    }
+
+    class Severity {
+        <<enumeration>>
+        Low
+        Medium
+        High
+    }
+
+    class IssueEventType {
+        <<enumeration>>
+        created
+        status_change
+        official_comment
+        resolution
+    }
+
+    User "1" --> "0..*" Issue : reports via userId
+    User "0..*" -- "0..*" Issue : supports via upvotedBy
+    Issue "1" *-- "1" Location : location
+    Issue "1" *-- "0..1" Resolution : resolution
+    Issue "1" <-- "0..*" IssueEvent : issueId
+    User "1" <-- "0..*" IssueEvent : actorId
+    User "0..1" <-- "0..*" Resolution : resolvedBy
+    User ..> UserRole
+    Issue ..> Severity
+    IssueEvent ..> UserRole
+    IssueEvent ..> IssueEventType
+```
+
+Issue coordinates use `[longitude, latitude]` with a geospatial index. Backend severity values are `Low`, `Medium`, and `High`. Citizens have separate annual limits of 10 reports and 10 upvotes. Municipality identifiers are stored, but government queries currently do not enforce municipality scoping.
+
+### Report and Resolution Workflow
+
+```mermaid
+sequenceDiagram
+    actor Citizen
+    participant Client as React Client
+    participant API as Express API
+    participant DB as MongoDB
+    participant AI as FastAPI / MiniLM
+    actor Official as Government User
+
+    Note over Client,API: Authenticated requests use a role-checked JWT
+    Citizen->>Client: Submit issue details and optional photo
+    Note over Client,API: Photos use signed Cloudinary uploads or local API uploads
+    Client->>API: Check for duplicate reports
+    API->>DB: Find nearby open reports with matching category and label
+    DB-->>API: Candidate reports
+    opt Candidates found
+        API->>AI: Compare description with candidate descriptions
+        AI-->>API: Ranked similarity scores or service error
+    end
+    API-->>Client: Duplicate tier and matching reports
+    alt Citizen supports an eligible match
+        Client->>API: Upvote existing report
+        API->>DB: Reserve upvote quota and update report
+        API-->>Client: Updated report and quota
+    else New submission proceeds under client policy
+        Client->>API: Create report
+        API->>DB: Check post quota and save issue as Reported
+        API->>DB: Attempt creation event and update post count
+        API-->>Client: Report reference and updated quota
+    else Client policy blocks submission
+        Client-->>Citizen: Explain matching report and allow editing
+    end
+
+    Official->>Client: Open government workspace
+    Client->>API: Request reports with government JWT
+    API->>DB: Query reports with filters and pagination
+    API-->>Client: Reports
+    Official->>Client: Update status, comment, or resolve
+    Client->>API: Submit official action
+    API->>DB: Update issue when applicable and append history event
+    API-->>Client: Updated issue or comment
+    Citizen->>Client: View report timeline
+    Client->>API: Request public issue history
+    API->>DB: Read chronological events
+    API-->>Client: Official updates without actor identities
+    Client-->>Citizen: Display progress and resolution
+```
+
+Duplicate checking is a separate, read-only request. Medium matches allow submission as new; high matches allow it only when all returned matches are blocked by exhausted upvote quota. Own or already-supported matches block that option when the overall tier is high. The create endpoint does not independently repeat the duplicate check.
+
+### Issue Lifecycle
+
+```mermaid
+stateDiagram-v2
+    state "In Progress" as InProgress
+
+    [*] --> Reported : Citizen creates report
+    Reported --> Acknowledged
+    Reported --> InProgress
+    Reported --> Closed
+    Acknowledged --> InProgress
+    Acknowledged --> Resolved : Resolve with remarks
+    Acknowledged --> Closed
+    InProgress --> Resolved : Resolve with remarks
+    InProgress --> Closed
+    Resolved --> InProgress : Reopen and clear resolution
+    Resolved --> Closed
+    Closed --> [*]
+```
+
+Government users control transitions after report creation. Resolution requires remarks and can include uploaded evidence. Reopening clears the current resolution while retaining history. Resolved and closed reports do not accept upvotes; legacy reports without a stored status are treated as `Reported`.
+
+## Getting Started
+
+Use Node.js with npm and Python 3.12. A persistent MongoDB database is recommended; local development can use the backend's temporary in-memory database.
+
+Install the client and backend dependencies from the repository root:
 
 ```sh
 npm run install:all
 ```
 
-Run each service in its own terminal, from the repository root.
+Start the backend and frontend in separate terminals:
 
-**Terminal 1 — AI scoring service**
+```sh
+# Backend — http://localhost:5000
+npm run dev:server
+```
+
+```sh
+# Frontend — http://localhost:3000
+npm run dev:client
+```
+
+For semantic duplicate detection, follow the [AI service setup guide](ai-service/README.md#setup-and-run) and run the scorer alongside the application. The embedding model is downloaded on first use unless already cached. Google sign-in, address search, and cloud uploads require their respective service configuration; see the component documentation and example configuration files.
+
+The local in-memory database is temporary: use persistent MongoDB storage to retain reports between runs.
+
+## Development
+
+Build the client and backend:
+
+```sh
+npm run build
+```
+
+Run the JavaScript test suites:
+
+```sh
+npm test --prefix server
+npm test --prefix client
+```
+
+Run the Python tests after installing the AI service's development requirements:
 
 ```sh
 cd ai-service
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-uvicorn app:app --host 127.0.0.1 --port 8000
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/pytest
 ```
 
-**Terminal 2 — backend**
+The client and backend use Vitest; the AI service uses pytest. The actual embedding-model integration test is opt-in, as described in the [AI service guide](ai-service/README.md#tests).
 
-```sh
-npm run dev --prefix server
-```
+## Documentation
 
-**Terminal 3 — frontend**
+- [Backend notes](server/README.md) — duplicate-check behavior and backend integration.
+- [AI service guide](ai-service/README.md) — setup, scoring API, and testing.
+- [Model experiments](ai-service/experiments/README.md) — evaluation and model-selection workflow.
+- [Deployment notes](DEPLOYMENT.md) — deployment architecture and operational context.
 
-```sh
-npm run dev --prefix client
-```
+## Current Limitations
 
-The frontend Vite server listens on port 3000 and proxies `/api` requests to the backend on port 5000. Set the Google OAuth client IDs in the frontend and backend environments when using Google sign-in. Local scoring listens on loopback. A separately hosted service requires `AI_SERVICE_API_KEY` on both the backend and AI deployment.
+- Semantic similarity thresholds are not calibrated against a representative civic-report dataset. The model is English-focused and may miss distinctions involving negation, numbers, or small wording changes.
+- Category and label matching use exact strings, which limits matching for free-text categories.
+- Duplicate guidance is enforced by the citizen interface rather than the report-creation endpoint.
+- Government access currently spans non-sample reports without municipality-based isolation.
 
-## Environment variables
+## Attribution
 
-Defaults below are from the current source. Backend settings belong in the backend process environment (commonly `server/.env`), AI settings in the AI-service process environment, and `VITE_*` settings in the client environment (commonly `client/.env`).
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `PORT` | `5000` | Backend HTTP port. |
-| `MONGODB_URI` | Development only: temporary MongoDB fallback. Required and fail-closed in production. | MongoDB connection string for persistent storage. |
-| `JWT_SECRET` | Source-defined fallback when unset. | Secret used to sign and verify session tokens. |
-| `GOOGLE_CLIENT_ID` | Unset. | Google OAuth client ID used by the backend to verify sign-in credentials. |
-| `AI_SERVICE_URL` | `http://127.0.0.1:8000` | Base URL for the Python scoring service. |
-| `AI_REQUEST_TIMEOUT_MS` | `5000` | Backend timeout for a scoring request, in milliseconds. |
-| `DUP_HIGH_THRESHOLD` | `0.80` | Similarity strictly above this value is classified high. |
-| `DUP_MEDIUM_THRESHOLD` | `0.65` | Similarity strictly above this value and at or below the high threshold is classified medium. Must be below `DUP_HIGH_THRESHOLD`. |
-| `DUPLICATE_RADIUS_METERS` | `100` | Maximum distance for candidate reports. |
-| `DUPLICATE_MAX_CANDIDATES` | `20` | Maximum candidate reports sent for scoring. |
-| `MIN_DESCRIPTION_LENGTH` | `25` | Minimum trimmed description length accepted by the backend. Keep this aligned with the client’s `MIN_DESCRIPTION_LENGTH` constant. |
-| `VITE_GOOGLE_CLIENT_ID` | Source-defined sample fallback. | Google OAuth client ID used by the frontend. Set this to the project’s OAuth client ID. |
-| `VITE_API_URL` | Unset: localhost uses `http://localhost:5000`; other hosts use the current origin. | Optional backend base used to resolve uploaded-image URLs. API requests use `VITE_API_BASE_URL`, defaulting to `/api`. |
-| `EMBEDDING_MODEL_PATH` | `sentence-transformers/all-MiniLM-L6-v2` | Hugging Face model name or local model directory loaded by the AI service. |
-| `MAX_DESCRIPTION_LENGTH` | `2000` | Maximum number of characters allowed per description by the AI service. |
-| `MAX_CANDIDATES` | `50` | Maximum number of candidate descriptions accepted by the AI service. |
-| `RUN_REAL_MODEL_TEST` | Unset; the real-model test is skipped unless set to `1`. | Opts into the AI test that loads the actual model. |
-
-`VITE_API_BASE_URL` configures API requests (include `/api`), and `VITE_API_URL` configures legacy relative image URLs. Cloudinary images use their absolute HTTPS URLs.
-
-## Backfill legacy coordinates
-
-The backfill repairs issue locations whose scalar latitude and longitude are present but whose GeoJSON `type` or `[longitude, latitude]` coordinates are missing or inconsistent. Those GeoJSON fields are needed by the geospatial `$near` query. Documents without valid scalar coordinates are skipped.
-
-The script requires `MONGODB_URI` in its process environment and connects directly to that database; it does not use the backend's in-memory fallback. Export the URI in the terminal that runs the command. First make a separate backup of the database. Then run a dry-run from the repository root; without flags, the command reports counts and does not write data:
-
-```sh
-npm run backfill:coordinates --prefix server
-```
-
-After reviewing the dry-run and taking a database backup, apply the changes:
-
-```sh
-npm run backfill:coordinates --prefix server -- --apply
-```
-
-The apply run writes a `backfill-coordinates-*.json` file in the server working directory containing the IDs of updated issues. Keep the file. To roll those issues back to the legacy state with empty GeoJSON coordinates, pass that file to:
-
-```sh
-npm run backfill:coordinates --prefix server -- --rollback ./backfill-coordinates-<timestamp>.json
-```
-
-The rollback file stores updated IDs, not copies of the previous coordinate values. The rollback command clears coordinates for those IDs; a database backup is needed to restore exact prior values.
-
-## Tests and builds
-
-Install AI test requirements in the service virtual environment once with `ai-service/.venv/bin/python -m pip install -r ai-service/requirements-dev.txt`, then run:
-
-```sh
-ai-service/.venv/bin/pytest
-npm test --prefix server
-npm run build --prefix server
-npm test --prefix client
-npm run build --prefix client
-```
-
-The server and client test scripts use Vitest; the AI-service suite uses pytest. If `mongodb-memory-server` cannot start `mongod` on a machine, set `MONGOMS_SYSTEM_BINARY` to a working local `mongod` executable before running the server tests, for example `MONGOMS_SYSTEM_BINARY=/path/to/mongod npm test --prefix server`.
-
-## Known limitations
-
-- Similarity values are cosine similarities, not probabilities.
-- The `0.80` and `0.65` thresholds came from a small synthetic test and are uncalibrated.
-- The model cannot reliably distinguish near-identical sentences that differ by one word (for example, first/second or north/south) or by numbers, and it handles negation poorly.
-- The model and current evaluation examples are English-focused.
-- Category and label must match by exact string. Free-text `Other` categories or labels therefore rarely match.
-- If a user upvotes an existing report instead of creating a new one, the photo uploaded in Step 1 stays on disk.
-- The AI service requires bearer authentication when `AI_SERVICE_API_KEY` is set; Vercel deployments refuse requests if it is missing. Keep unauthenticated local instances on loopback.
-- If the AI service is down or the duplicate check fails, issue submission proceeds.
-
-## Persistent photo storage with Cloudinary
-
-New citizen photos and government evidence can be stored in Cloudinary instead
-of the backend's local filesystem. In the backend environment, set:
-
-```dotenv
-UPLOAD_STORAGE=cloudinary
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-```
-
-Create a Cloudinary account and copy these values from its Console / API Keys.
-Keep the API secret in the backend environment only; never use a `VITE_` prefix
-or commit credentials. Restart the backend after changing its environment.
-Uploads return HTTPS image URLs that are saved in MongoDB and displayed directly
-by the frontend. Cloud storage failures return an upload error rather than
-falling back to local disk. Government resolution evidence is checked against
-an existing asset in the configured cloud and the application's evidence folder.
-
-Without `UPLOAD_STORAGE=cloudinary`, the existing local upload flow remains
-available for development. Existing local files are not automatically migrated;
-keep them until a separate migration has uploaded them and updated database URLs.
-The frontend requests an authenticated upload signature, then sends the photo
-directly to Cloudinary without forwarding its application session token. This
-avoids passing photo bytes through Vercel Functions.
-
-
-## Vercel deployment
-
-Deploy the repository as three projects, with Root Directory set respectively to
-`client`, `server`, and `ai-service`. Their checked-in `vercel.json` files select
-Vite, Express, and FastAPI. Use the Hobby plan and free generated domains.
-
-The backend requires `MONGODB_URI`, `JWT_SECRET`, the Cloudinary settings above,
-`GOOGLE_CLIENT_ID`, `AI_SERVICE_URL`, `AI_SERVICE_API_KEY`, and
-`AI_REQUEST_TIMEOUT_MS=120000`. The AI deployment requires the same service key,
-`EMBEDDING_MODEL_PATH=models/all-MiniLM-L6-v2`, `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`,
-`HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, `TOKENIZERS_PARALLELISM=false`, and
-`OMP_NUM_THREADS=1`. The AI build downloads and bundles MiniLM; runtime inference
-uses CPU-only PyTorch and does not download model weights on cold starts.
-
-The frontend requires `VITE_API_BASE_URL=https://<backend-domain>/api`,
-`VITE_API_URL=https://<backend-domain>`, `VITE_GOOGLE_CLIENT_ID`, and optionally
-`VITE_GEOAPIFY_API_KEY`. Add the frontend's HTTPS origin to the existing Google
-OAuth web client's authorized JavaScript origins and Geoapify's origin/referrer
-restrictions. Frontend environment changes require a new build.
-
-No startup path or application command inserts demo accounts or reports. The
-manual `seed:government` command is retained only to provision a real government
-account; it does not run during deployment. Existing government users are kept
-when deploying against the same Atlas database.
-
-Keep Vercel authentication protection off on public production frontend/API
-URLs; the application enforces user and role authentication. AI requests require
-the separate service key and must be callable by the backend. Preview deployments
-should use separate data and credentials before they are used for testing.
-
-
-## Map and location-search attribution
-
-Map tiles use OpenStreetMap and retain their visible map-corner credit.
-Location suggestions use Geoapify's autocomplete API; searches are sent to
-Geoapify. Provider and data-source links are shown with search results and the
-selected address rather than as permanent helper text below the empty input.
-The README supplements these credits; it does not replace the attribution
-required in the interface. See [Geoapify's geocoding attribution](https://www.geoapify.com/geocoding-api/)
-and [OpenStreetMap's attribution guidance](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines).
+Maps use [OpenStreetMap](https://www.openstreetmap.org/copyright) data. Address search uses [Geoapify](https://www.geoapify.com/geocoding-api/). Provider attribution is also displayed in the application interface.
