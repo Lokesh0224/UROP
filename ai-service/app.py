@@ -131,14 +131,14 @@ def create_app(
             return _error(503, "model_unavailable", "The embedding model is unavailable.")
         try:
             texts = [description, *(candidate.description for candidate in candidates)]
-            vectors = np.asarray(embedder.encode(texts), dtype=np.float64)
+            vectors = np.asarray(embedder.encode(texts), dtype=np.float64) #converts the description and all candidate descriptions into embedding vectors.
             if vectors.ndim != 2 or vectors.shape[0] != len(texts) or not np.isfinite(vectors).all():
                 raise ValueError("invalid embedding output")
-            norms = np.linalg.norm(vectors, axis=1, keepdims=True)
-            normalized = np.divide(vectors, norms, out=np.zeros_like(vectors), where=norms != 0)
-            raw_scores = np.clip(normalized[1:] @ normalized[0], -1.0, 1.0)
+            norms = np.linalg.norm(vectors, axis=1, keepdims=True) #Calculate each vector’s length
+            normalized = np.divide(vectors, norms, out=np.zeros_like(vectors), where=norms != 0) #Normalize the embeddings
+            raw_scores = np.clip(normalized[1:] @ normalized[0], -1.0, 1.0) #Calculate cosine similarity
             results = [
-                {"id": candidate.id, "index": index, "score": round(float(raw_scores[index]), 6)}
+                {"id": candidate.id, "index": index, "score": round(float(raw_scores[index]), 6)} #Round and rank the scores
                 for index, candidate in enumerate(candidates)
             ]
             results.sort(key=lambda result: -result["score"])
